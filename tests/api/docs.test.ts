@@ -1,9 +1,12 @@
 import request from 'supertest';
 import { createApp } from '../../src/app';
+import { GENRES } from '../../src/modules/movies/genres';
+import { MOVIE_SORTS } from '../../src/modules/movies/movies.schemas';
 
 const app = createApp();
 
 const EXPECTED_PATHS = [
+  '/api/health',
   '/api/auth/register',
   '/api/auth/login',
   '/api/auth/me',
@@ -47,6 +50,35 @@ describe('Swagger documentation', () => {
     for (const name of ['title', 'genre', 'director', 'actor', 'year', 'minRating', 'sort']) {
       expect(names).toContain(name);
     }
+  });
+
+  it('does not mark any field required on PATCH bodies', async () => {
+    const { body } = await request(app).get('/api-docs.json');
+    for (const name of ['MovieUpdate', 'ReviewUpdate']) {
+      const schema = body.components.schemas[name];
+      expect(JSON.stringify(schema)).not.toContain('required');
+      expect(schema.allOf).toBeUndefined();
+      expect(schema.minProperties).toBe(1);
+      expect(schema.additionalProperties).toBe(false);
+    }
+  });
+
+  it('takes the genre list from the code instead of a hand-copied list', async () => {
+    const { body } = await request(app).get('/api-docs.json');
+    expect(body.components.schemas.Genre.enum).toEqual([...GENRES]);
+    const genreParam = body.paths['/api/movies'].get.parameters.find((p: any) => p.name === 'genre');
+    expect(genreParam.schema).toEqual({ $ref: '#/components/schemas/Genre' });
+  });
+
+  it('documents the year range, review-count sort and a nullable average rating', async () => {
+    const { body } = await request(app).get('/api-docs.json');
+    const params = body.paths['/api/movies'].get.parameters;
+    const names = params.map((p: any) => p.name);
+    expect(names).toEqual(expect.arrayContaining(['yearFrom', 'yearTo']));
+    expect(params.find((p: any) => p.name === 'sort').schema).toEqual({ $ref: '#/components/schemas/MovieSort' });
+    expect(body.components.schemas.MovieSort.enum).toEqual([...MOVIE_SORTS]);
+    expect(params.find((p: any) => p.name === 'year').schema).toMatchObject({ minimum: 1888 });
+    expect(body.components.schemas.Movie.properties.averageRating.nullable).toBe(true);
   });
 
   it('serves the Swagger UI', async () => {
