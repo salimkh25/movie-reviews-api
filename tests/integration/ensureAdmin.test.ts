@@ -29,3 +29,15 @@ describe('ensureAdmin (seed:admin)', () => {
     expect(await User.countDocuments({ email: admin.email })).toBe(1);
   });
 });
+
+describe('ensureAdmin input checks', () => {
+  it('rejects admin settings that a normal registration would reject', async () => {
+    await expect(ensureAdmin({ ...admin, password: 'short' })).rejects.toThrow();
+    await expect(ensureAdmin({ ...admin, username: 'bad name' })).rejects.toThrow();
+  });
+
+  it('explains the problem when the admin username belongs to a different email', async () => {
+    await register({ username: 'admin', email: 'someone@example.com', password: 'password123' });
+    await expect(ensureAdmin(admin)).rejects.toThrow(/username "admin" is already used/);
+  });
+});

@@ -27,3 +27,11 @@ describe('auth service', () => {
     await expect(login({ email: 'nobody@example.com', password: 'password123' })).rejects.toMatchObject(expected);
   });
 });
+
+it('runs a password comparison even for an unknown email, so timing does not reveal registered emails', async () => {
+  const passwordModule = jest.requireActual('../../src/modules/auth/password');
+  const spy = jest.spyOn(passwordModule, 'verifyPassword');
+  await expect(login({ email: 'nobody@example.com', password: 'password123' })).rejects.toMatchObject({ status: 401 });
+  expect(spy).toHaveBeenCalledTimes(1);
+  spy.mockRestore();
+});
