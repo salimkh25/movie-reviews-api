@@ -1,8 +1,9 @@
 import jwt from 'jsonwebtoken';
+import { Types } from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { useTestDb } from '../helpers/db';
-import { authHeader, createUser } from '../helpers/factories';
+import { authHeader, createUser, seedMovie, seedReview } from '../helpers/factories';
 
 useTestDb();
 const app = createApp();
@@ -67,5 +68,34 @@ describe('/api/users (admin only)', () => {
     const admin = await createUser({ role: 'admin' });
     const forged = jwt.sign({ sub: admin.user.id }, 'not-the-real-secret');
     expect((await request(app).get('/api/users').set(authHeader(forged))).status).toBe(401);
+  });
+});
+
+describe('admin safety and cascade over HTTP', () => {
+  it('stops an admin from demoting or deleting themselves', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const demote = await request(app).patch(`/api/users/${admin.user.id}/role`).set(authHeader(admin.token)).send({ role: 'user' });
+    expect(demote.status).toBe(400);
+    expect((await request(app).delete(`/api/users/${admin.user.id}`).set(authHeader(admin.token))).status).toBe(400);
+  });
+
+  it("deleting a user removes their reviews, fixes ratings and locks out their token", async () => {
+    const admin = await createUser({ role: 'admin' });
+    const a = await createUser();
+    const b = await createUser();
+    const movie = await seedMovie(a.actor);
+    await seedReview(movie.id, a.actor, 10);
+    await seedReview(movie.id, b.actor, 4);
+
+    expect((await request(app).delete(`/api/users/${a.user.id}`).set(authHeader(admin.token))).status).toBe(204);
+    const details = await request(app).get(`/api/movies/${movie.id}`);
+    expect(details.body).toMatchObject({ reviewCount: 1, averageRating: 4 });
+    expect((await request(app).get('/api/auth/me').set(authHeader(a.token))).status).toBe(401);
+  });
+
+  it('returns 404 when deleting an unknown user', async () => {
+    const admin = await createUser({ role: 'admin' });
+    const res = await request(app).delete(`/api/users/${new Types.ObjectId()}`).set(authHeader(admin.token));
+    expect(res.status).toBe(404);
   });
 });

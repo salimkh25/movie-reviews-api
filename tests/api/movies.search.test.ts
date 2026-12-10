@@ -4,8 +4,9 @@ import { useTestDb } from '../helpers/db';
 import { createUser } from '../helpers/factories';
 import { seedSearchMovies } from '../helpers/searchFixtures';
 
-useTestDb();
-beforeEach(async () => seedSearchMovies((await createUser()).actor));
+// Read-only suite: seed once instead of before every test.
+useTestDb({ clearBetweenTests: false });
+beforeAll(async () => seedSearchMovies((await createUser()).actor));
 const app = createApp();
 
 describe('GET /api/movies', () => {

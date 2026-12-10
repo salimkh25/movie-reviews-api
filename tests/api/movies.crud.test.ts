@@ -6,7 +6,6 @@ import { useTestDb } from '../helpers/db';
 import { authHeader, createUser, movieInput, seedMovie } from '../helpers/factories';
 
 useTestDb();
-beforeAll(() => Movie.init());
 const app = createApp();
 
 describe('POST /api/movies', () => {
@@ -93,6 +92,7 @@ describe('PATCH /api/movies/:id', () => {
       .set(authHeader(owner.token))
       .send({ createdBy: other.user.id });
     expect(res.status).toBe(400);
+    expect(String((await Movie.findById(movie.id))!.createdBy)).toBe(owner.user.id);
   });
 });
 
@@ -112,5 +112,38 @@ describe('request body limits', () => {
     const res = await request(app).post('/api/movies').set(authHeader(token)).send({ title: 'x'.repeat(200_000) });
     expect(res.status).toBe(413);
     expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+});
+
+describe('movie permissions over HTTP (full matrix)', () => {
+  it('DELETE: 401 anonymous, 403 another user, 204 owner, then 404', async () => {
+    const owner = await createUser();
+    const other = await createUser();
+    const movie = await seedMovie(owner.actor);
+    const url = `/api/movies/${movie.id}`;
+    expect((await request(app).delete(url)).status).toBe(401);
+    expect((await request(app).delete(url).set(authHeader(other.token))).status).toBe(403);
+    expect((await request(app).delete(url).set(authHeader(owner.token))).status).toBe(204);
+    expect((await request(app).delete(url).set(authHeader(owner.token))).status).toBe(404);
+  });
+
+  it('PATCH: 401 anonymous, 200 admin, 404 unknown id', async () => {
+    const owner = await createUser();
+    const admin = await createUser({ role: 'admin' });
+    const movie = await seedMovie(owner.actor);
+    expect((await request(app).patch(`/api/movies/${movie.id}`).send({ title: 'X' })).status).toBe(401);
+    const byAdmin = await request(app).patch(`/api/movies/${movie.id}`).set(authHeader(admin.token)).send({ title: 'Fixed by admin' });
+    expect(byAdmin.status).toBe(200);
+    expect(byAdmin.body.title).toBe('Fixed by admin');
+    const missing = await request(app).patch(`/api/movies/${new Types.ObjectId()}`).set(authHeader(admin.token)).send({ title: 'X' });
+    expect(missing.status).toBe(404);
+  });
+
+  it('PATCH: 409 when renaming onto an existing title and year (any letter case)', async () => {
+    const { actor, token } = await createUser();
+    await seedMovie(actor, { title: 'Heat', releaseYear: 1995 });
+    const other = await seedMovie(actor, { title: 'Other', releaseYear: 1995 });
+    const res = await request(app).patch(`/api/movies/${other.id}`).set(authHeader(token)).send({ title: 'HEAT' });
+    expect(res.status).toBe(409);
   });
 });

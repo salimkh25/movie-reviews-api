@@ -4,7 +4,6 @@ import { ensureAdmin } from '../../src/modules/users/users.service';
 import { useTestDb } from '../helpers/db';
 
 useTestDb();
-beforeAll(() => User.init());
 
 const admin = { username: 'admin', email: 'admin@example.com', password: 'the-real-admin-pass' };
 

@@ -14,7 +14,6 @@ import { useTestDb } from '../helpers/db';
 import { createUser, seedMovie, seedReview } from '../helpers/factories';
 
 useTestDb();
-beforeAll(() => Review.init());
 
 const stats = async (movieId: string) => {
   const { reviewCount, averageRating } = await getMovieById(movieId);

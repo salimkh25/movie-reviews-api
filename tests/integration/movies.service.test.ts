@@ -5,7 +5,6 @@ import { useTestDb } from '../helpers/db';
 import { createUser, movieInput, seedMovie } from '../helpers/factories';
 
 useTestDb();
-beforeAll(() => Movie.init());
 
 describe('movies service', () => {
   it('records the creator and starts with no reviews', async () => {

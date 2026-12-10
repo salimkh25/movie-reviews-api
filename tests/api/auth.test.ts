@@ -6,7 +6,6 @@ import { useTestDb } from '../helpers/db';
 import { authHeader, createUser } from '../helpers/factories';
 
 useTestDb();
-beforeAll(() => User.init());
 const app = createApp();
 
 const body = { username: 'alice', email: 'alice@example.com', password: 'password123' };

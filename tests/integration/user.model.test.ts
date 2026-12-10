@@ -2,7 +2,6 @@ import { User } from '../../src/modules/users/user.model';
 import { useTestDb } from '../helpers/db';
 
 useTestDb();
-beforeAll(() => User.init());
 
 const base = { username: 'alice', email: 'alice@example.com', passwordHash: 'hash' };
 

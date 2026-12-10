@@ -1,3 +1,4 @@
+import { Types } from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { Review } from '../../src/modules/reviews/review.model';
@@ -5,7 +6,6 @@ import { useTestDb } from '../helpers/db';
 import { authHeader, createUser, seedMovie, seedReview } from '../helpers/factories';
 
 useTestDb();
-beforeAll(() => Review.init());
 const app = createApp();
 
 const review = { rating: 8, text: 'Loved it.' };
@@ -109,5 +109,44 @@ describe('/api/reviews/:id', () => {
 
   it('returns 400 INVALID_ID for a malformed review id', async () => {
     expect((await request(app).get('/api/reviews/abc')).body.error.code).toBe('INVALID_ID');
+  });
+});
+
+describe('review permissions and validation over HTTP', () => {
+  it('DELETE: 401 anonymous, 403 another user, 204 author', async () => {
+    const { movie, owner } = await movieByOwner();
+    const other = await createUser();
+    const r = await seedReview(movie.id, owner.actor, 6);
+    const url = `/api/reviews/${r.id}`;
+    expect((await request(app).delete(url)).status).toBe(401);
+    expect((await request(app).delete(url).set(authHeader(other.token))).status).toBe(403);
+    expect((await request(app).delete(url).set(authHeader(owner.token))).status).toBe(204);
+    expect((await request(app).get(url)).status).toBe(404);
+  });
+
+  it('returns 404 for an unknown movie or review', async () => {
+    const { token } = await createUser();
+    const id = new Types.ObjectId().toString();
+    expect((await request(app).get(`/api/movies/${id}/reviews`)).status).toBe(404);
+    expect((await request(app).post(`/api/movies/${id}/reviews`).set(authHeader(token)).send(review)).status).toBe(404);
+    expect((await request(app).get(`/api/reviews/${id}`)).status).toBe(404);
+  });
+
+  it.each([[0], [11], [7.5], ['8']])('rejects rating %p', async (rating) => {
+    const { movie } = await movieByOwner();
+    const { token } = await createUser();
+    const res = await request(app).post(`/api/movies/${movie.id}/reviews`).set(authHeader(token)).send({ ...review, rating });
+    expect(res.status).toBe(400);
+  });
+
+  it.each([['user'], ['movie']])('rejects a PATCH that tries to move the review via %s', async (field) => {
+    const { movie, owner } = await movieByOwner();
+    const r = await seedReview(movie.id, owner.actor, 6);
+    const res = await request(app)
+      .patch(`/api/reviews/${r.id}`)
+      .set(authHeader(owner.token))
+      .send({ [field]: new Types.ObjectId().toString() });
+    expect(res.status).toBe(400);
+    expect((await request(app).get(`/api/reviews/${r.id}`)).body).toMatchObject({ movie: movie.id, user: { id: owner.user.id } });
   });
 });

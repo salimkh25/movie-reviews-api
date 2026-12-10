@@ -1,11 +1,13 @@
 import mongoose from 'mongoose';
-import { MongoMemoryServer } from 'mongodb-memory-server';
+import { randomUUID } from 'crypto';
 
-let mongo: MongoMemoryServer | undefined;
-
+/** Connects to a fresh database on the shared in-memory server (see globalSetup.ts). */
 export async function startTestDb(): Promise<void> {
-  mongo = await MongoMemoryServer.create();
-  await mongoose.connect(mongo.getUri());
+  const uri = process.env.MONGO_TEST_URI;
+  if (!uri) throw new Error('MONGO_TEST_URI is not set; run tests through jest so globalSetup starts MongoDB');
+  await mongoose.connect(uri, { dbName: `test_${randomUUID().replace(/-/g, '')}` });
+  // Build every model's indexes (unique constraints) before tests rely on them.
+  await Promise.all(Object.values(mongoose.models).map((m) => m.init()));
 }
 
 export async function clearTestDb(): Promise<void> {
@@ -14,14 +16,16 @@ export async function clearTestDb(): Promise<void> {
 }
 
 export async function stopTestDb(): Promise<void> {
+  await mongoose.connection.dropDatabase();
   await mongoose.disconnect();
-  await mongo?.stop();
-  mongo = undefined;
 }
 
-/** Registers beforeAll/afterEach/afterAll hooks for a suite that needs MongoDB. */
-export function useTestDb(): void {
+/**
+ * Registers lifecycle hooks for a suite that needs MongoDB.
+ * Pass { clearBetweenTests: false } for read-only suites that seed once in beforeAll.
+ */
+export function useTestDb({ clearBetweenTests = true } = {}): void {
   beforeAll(startTestDb);
-  afterEach(clearTestDb);
+  if (clearBetweenTests) afterEach(clearTestDb);
   afterAll(stopTestDb);
 }
