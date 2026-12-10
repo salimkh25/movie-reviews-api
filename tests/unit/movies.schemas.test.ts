@@ -40,15 +40,21 @@ describe('movie schemas', () => {
 });
 
 describe('movie query schema', () => {
-  it.each([['minRating', ''], ['minRating', ' '], ['year', ''], ['page', ''], ['yearFrom', 'abc']])(
-    'rejects %s=%p instead of treating it as 0',
-    (key, value) => {
-      expect(movieQuerySchema.safeParse({ [key]: value }).success).toBe(false);
-    },
-  );
+  it.each([
+    ['minRating', ''],
+    ['minRating', ' '],
+    ['year', ''],
+    ['page', ''],
+    ['yearFrom', 'abc'],
+  ])('rejects %s=%p instead of treating it as 0', (key, value) => {
+    expect(movieQuerySchema.safeParse({ [key]: value }).success).toBe(false);
+  });
 
   it('accepts a year range and rejects an inverted one', () => {
-    expect(movieQuerySchema.parse({ yearFrom: '1990', yearTo: '2000' })).toMatchObject({ yearFrom: 1990, yearTo: 2000 });
+    expect(movieQuerySchema.parse({ yearFrom: '1990', yearTo: '2000' })).toMatchObject({
+      yearFrom: 1990,
+      yearTo: 2000,
+    });
     expect(movieQuerySchema.safeParse({ yearFrom: '2001', yearTo: '2000' }).success).toBe(false);
   });
 

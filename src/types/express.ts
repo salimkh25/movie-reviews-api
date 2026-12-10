@@ -7,11 +7,17 @@ export interface AuthUser {
   username: string;
 }
 
+/**
+ * Values parsed by the `validate` middleware. They are typed at the point of use (each route's zod
+ * schema guarantees the shape at runtime), hence `any` here.
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any */
 export interface ValidatedParts {
   body?: any;
   query?: any;
   params?: any;
 }
+/* eslint-enable @typescript-eslint/no-explicit-any */
 
 declare module 'express-serve-static-core' {
   interface Request {

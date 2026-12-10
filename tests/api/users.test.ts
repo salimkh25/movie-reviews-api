@@ -42,7 +42,10 @@ describe('/api/users (admin only)', () => {
   it('rejects an invalid role value', async () => {
     const admin = await createUser({ role: 'admin' });
     const user = await createUser();
-    const res = await request(app).patch(`/api/users/${user.user.id}/role`).set(authHeader(admin.token)).send({ role: 'god' });
+    const res = await request(app)
+      .patch(`/api/users/${user.user.id}/role`)
+      .set(authHeader(admin.token))
+      .send({ role: 'god' });
     expect(res.status).toBe(400);
   });
 
@@ -74,12 +77,15 @@ describe('/api/users (admin only)', () => {
 describe('admin safety and cascade over HTTP', () => {
   it('stops an admin from demoting or deleting themselves', async () => {
     const admin = await createUser({ role: 'admin' });
-    const demote = await request(app).patch(`/api/users/${admin.user.id}/role`).set(authHeader(admin.token)).send({ role: 'user' });
+    const demote = await request(app)
+      .patch(`/api/users/${admin.user.id}/role`)
+      .set(authHeader(admin.token))
+      .send({ role: 'user' });
     expect(demote.status).toBe(400);
     expect((await request(app).delete(`/api/users/${admin.user.id}`).set(authHeader(admin.token))).status).toBe(400);
   });
 
-  it("deleting a user removes their reviews, fixes ratings and locks out their token", async () => {
+  it('deleting a user removes their reviews, fixes ratings and locks out their token', async () => {
     const admin = await createUser({ role: 'admin' });
     const a = await createUser();
     const b = await createUser();

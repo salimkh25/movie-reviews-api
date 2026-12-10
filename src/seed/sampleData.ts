@@ -15,14 +15,70 @@ import type { AuthUser } from '../types/express';
 export const SAMPLE_PASSWORD = 'password123';
 
 const MOVIES: CreateMovieInput[] = [
-  { title: 'The Matrix', releaseYear: 1999, genres: ['Sci-Fi', 'Action'], director: 'Lana Wachowski', actors: ['Keanu Reeves', 'Carrie-Anne Moss', 'Laurence Fishburne'], description: 'A hacker learns that reality is a simulation and joins the rebellion against its machine overlords.' },
-  { title: 'Inception', releaseYear: 2010, genres: ['Sci-Fi', 'Thriller'], director: 'Christopher Nolan', actors: ['Leonardo DiCaprio', 'Joseph Gordon-Levitt', 'Elliot Page'], description: 'A thief who steals secrets through dreams is asked to plant an idea instead.' },
-  { title: 'Heat', releaseYear: 1995, genres: ['Crime', 'Thriller'], director: 'Michael Mann', actors: ['Al Pacino', 'Robert De Niro'], description: 'A detective and a master thief circle each other across Los Angeles.' },
-  { title: 'Spirited Away', releaseYear: 2001, genres: ['Animation', 'Fantasy', 'Family'], director: 'Hayao Miyazaki', actors: ['Rumi Hiiragi', 'Miyu Irino'], description: 'A girl wanders into a world of spirits and must work in a bathhouse to free her parents.' },
-  { title: 'The Godfather', releaseYear: 1972, genres: ['Crime', 'Drama'], director: 'Francis Ford Coppola', actors: ['Marlon Brando', 'Al Pacino'], description: 'The ageing head of a crime family hands control to his reluctant son.' },
-  { title: 'Parasite', releaseYear: 2019, genres: ['Thriller', 'Drama', 'Comedy'], director: 'Bong Joon-ho', actors: ['Song Kang-ho', 'Choi Woo-shik'], description: 'A poor family schemes its way into the household of a wealthy one.' },
-  { title: 'Mad Max: Fury Road', releaseYear: 2015, genres: ['Action', 'Adventure', 'Sci-Fi'], director: 'George Miller', actors: ['Tom Hardy', 'Charlize Theron'], description: 'In a desert wasteland, a drifter and a rebel warrior flee a tyrant.' },
-  { title: 'Get Out', releaseYear: 2017, genres: ['Horror', 'Mystery', 'Thriller'], director: 'Jordan Peele', actors: ['Daniel Kaluuya', 'Allison Williams'], description: "A young man's visit to his girlfriend's family turns sinister." },
+  {
+    title: 'The Matrix',
+    releaseYear: 1999,
+    genres: ['Sci-Fi', 'Action'],
+    director: 'Lana Wachowski',
+    actors: ['Keanu Reeves', 'Carrie-Anne Moss', 'Laurence Fishburne'],
+    description: 'A hacker learns that reality is a simulation and joins the rebellion against its machine overlords.',
+  },
+  {
+    title: 'Inception',
+    releaseYear: 2010,
+    genres: ['Sci-Fi', 'Thriller'],
+    director: 'Christopher Nolan',
+    actors: ['Leonardo DiCaprio', 'Joseph Gordon-Levitt', 'Elliot Page'],
+    description: 'A thief who steals secrets through dreams is asked to plant an idea instead.',
+  },
+  {
+    title: 'Heat',
+    releaseYear: 1995,
+    genres: ['Crime', 'Thriller'],
+    director: 'Michael Mann',
+    actors: ['Al Pacino', 'Robert De Niro'],
+    description: 'A detective and a master thief circle each other across Los Angeles.',
+  },
+  {
+    title: 'Spirited Away',
+    releaseYear: 2001,
+    genres: ['Animation', 'Fantasy', 'Family'],
+    director: 'Hayao Miyazaki',
+    actors: ['Rumi Hiiragi', 'Miyu Irino'],
+    description: 'A girl wanders into a world of spirits and must work in a bathhouse to free her parents.',
+  },
+  {
+    title: 'The Godfather',
+    releaseYear: 1972,
+    genres: ['Crime', 'Drama'],
+    director: 'Francis Ford Coppola',
+    actors: ['Marlon Brando', 'Al Pacino'],
+    description: 'The ageing head of a crime family hands control to his reluctant son.',
+  },
+  {
+    title: 'Parasite',
+    releaseYear: 2019,
+    genres: ['Thriller', 'Drama', 'Comedy'],
+    director: 'Bong Joon-ho',
+    actors: ['Song Kang-ho', 'Choi Woo-shik'],
+    description: 'A poor family schemes its way into the household of a wealthy one.',
+  },
+  {
+    title: 'Mad Max: Fury Road',
+    releaseYear: 2015,
+    genres: ['Action', 'Adventure', 'Sci-Fi'],
+    director: 'George Miller',
+    actors: ['Tom Hardy', 'Charlize Theron'],
+    description: 'In a desert wasteland, a drifter and a rebel warrior flee a tyrant.',
+  },
+  {
+    title: 'Get Out',
+    releaseYear: 2017,
+    genres: ['Horror', 'Mystery', 'Thriller'],
+    director: 'Jordan Peele',
+    actors: ['Daniel Kaluuya', 'Allison Williams'],
+    description: "A young man's visit to his girlfriend's family turns sinister.",
+  },
 ];
 
 // [movie index, user index, rating, text]
@@ -48,7 +104,11 @@ export async function seedSampleData(): Promise<{ users: number; movies: number;
   await Promise.all([User.deleteMany({}), Movie.deleteMany({}), Review.deleteMany({})]);
 
   const users: AuthUser[] = [];
-  for (const [username, role] of [['admin_demo', 'admin'], ['alice', 'user'], ['bob', 'user']] as const) {
+  for (const [username, role] of [
+    ['admin_demo', 'admin'],
+    ['alice', 'user'],
+    ['bob', 'user'],
+  ] as const) {
     const { user } = await register({ username, email: `${username}@example.com`, password: SAMPLE_PASSWORD });
     if (role === 'admin') await User.updateOne({ _id: user.id }, { role });
     users.push({ id: user.id, role, username });

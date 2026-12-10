@@ -14,7 +14,9 @@ describe('seedSampleData', () => {
     for (const movie of await Movie.find()) {
       const ratings = (await Review.find({ movie: movie._id })).map((r) => r.rating);
       expect(movie.reviewCount).toBe(ratings.length);
-      const expected = ratings.length ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10 : null;
+      const expected = ratings.length
+        ? Math.round((ratings.reduce((a, b) => a + b, 0) / ratings.length) * 10) / 10
+        : null;
       expect(movie.averageRating).toBe(expected);
     }
   });

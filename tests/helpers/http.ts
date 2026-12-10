@@ -11,8 +11,14 @@ export function mockRes(): MockResponse & Response {
   const res: MockResponse = {
     statusCode: 200,
     body: undefined,
-    status(code) { this.statusCode = code; return this; },
-    json(body) { this.body = body; return this; },
+    status(code) {
+      this.statusCode = code;
+      return this;
+    },
+    json(body) {
+      this.body = body;
+      return this;
+    },
   };
   return res as MockResponse & Response;
 }

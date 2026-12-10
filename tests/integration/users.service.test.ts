@@ -19,7 +19,9 @@ describe('users service', () => {
 
   it('returns 404 when changing the role of a missing user', async () => {
     const admin = await createUser({ role: 'admin' });
-    await expect(updateUserRole(admin.actor, new Types.ObjectId().toString(), 'admin')).rejects.toMatchObject({ status: 404 });
+    await expect(updateUserRole(admin.actor, new Types.ObjectId().toString(), 'admin')).rejects.toMatchObject({
+      status: 404,
+    });
   });
 
   it('promotes another user', async () => {

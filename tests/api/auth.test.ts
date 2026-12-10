@@ -20,7 +20,9 @@ describe('POST /api/auth/register', () => {
   });
 
   it('rejects an attempt to self-assign the admin role', async () => {
-    const res = await request(app).post('/api/auth/register').send({ ...body, role: 'admin' });
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...body, role: 'admin' });
     expect(res.status).toBe(400);
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
     expect(await User.countDocuments()).toBe(0);
@@ -28,7 +30,9 @@ describe('POST /api/auth/register', () => {
 
   it('rejects a duplicate username with 409', async () => {
     await request(app).post('/api/auth/register').send(body);
-    const res = await request(app).post('/api/auth/register').send({ ...body, email: 'other@example.com' });
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...body, email: 'other@example.com' });
     expect(res.status).toBe(409);
   });
 
@@ -37,7 +41,9 @@ describe('POST /api/auth/register', () => {
     ['an invalid email', { email: 'not-an-email' }],
     ['a username with spaces', { username: 'bad name' }],
   ])('rejects %s', async (_label, patch) => {
-    const res = await request(app).post('/api/auth/register').send({ ...body, ...patch });
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...body, ...patch });
     expect(res.status).toBe(400);
   });
 });
@@ -90,18 +96,24 @@ describe('username uniqueness', () => {
 
 describe('register validation details', () => {
   it('rejects a password made only of spaces', async () => {
-    const res = await request(app).post('/api/auth/register').send({ ...body, password: '         ' });
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...body, password: '         ' });
     expect(res.status).toBe(400);
   });
 
   it('rejects a duplicate email with 409', async () => {
     await request(app).post('/api/auth/register').send(body);
-    const res = await request(app).post('/api/auth/register').send({ ...body, username: 'someone_else' });
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...body, username: 'someone_else' });
     expect(res.status).toBe(409);
   });
 
   it('returns 401 for an unknown email at login', async () => {
-    const res = await request(app).post('/api/auth/login').send({ email: 'nobody@example.com', password: 'password123' });
+    const res = await request(app)
+      .post('/api/auth/login')
+      .send({ email: 'nobody@example.com', password: 'password123' });
     expect(res.status).toBe(401);
     expect(res.body.error.message).toBe('Invalid email or password');
   });

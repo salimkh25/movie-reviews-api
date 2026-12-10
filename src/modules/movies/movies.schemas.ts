@@ -13,7 +13,10 @@ export const createMovieSchema = z
       .number()
       .int()
       .min(MIN_YEAR)
-      .refine((y) => y <= maxYear(), () => ({ message: `Must be at most ${maxYear()}` })),
+      .refine(
+        (y) => y <= maxYear(),
+        () => ({ message: `Must be at most ${maxYear()}` }),
+      ),
     genres: z
       .array(z.enum(GENRES))
       .min(1)
@@ -36,8 +39,16 @@ export type UpdateMovieInput = z.infer<typeof updateMovieSchema>;
 export const movieIdParams = objectIdParam('id');
 
 export const MOVIE_SORTS = [
-  'title', '-title', 'releaseYear', '-releaseYear', 'averageRating', '-averageRating',
-  'reviewCount', '-reviewCount', 'createdAt', '-createdAt',
+  'title',
+  '-title',
+  'releaseYear',
+  '-releaseYear',
+  'averageRating',
+  '-averageRating',
+  'reviewCount',
+  '-reviewCount',
+  'createdAt',
+  '-createdAt',
 ] as const;
 
 export const movieQuerySchema = paginationSchema

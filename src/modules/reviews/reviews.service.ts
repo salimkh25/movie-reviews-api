@@ -44,8 +44,8 @@ export async function createReview(movieId: string, input: CreateReviewInput, ac
   let doc: ReviewDoc;
   try {
     doc = await Review.create({ movie: movieId, user: actor.id, rating: input.rating, text: input.text });
-  } catch (err: any) {
-    if (err?.code === 11000) throw conflict('You have already reviewed this movie');
+  } catch (err) {
+    if ((err as { code?: number })?.code === 11000) throw conflict('You have already reviewed this movie');
     throw err;
   }
   await recalculateMovieRating(movieId);

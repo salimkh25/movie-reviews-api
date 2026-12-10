@@ -9,7 +9,10 @@ import { User, toPublicUser, type PublicUser } from './user.model';
 
 export async function listUsers({ page, limit }: Pagination): Promise<Paginated<PublicUser>> {
   const [docs, total] = await Promise.all([
-    User.find().sort({ createdAt: 1, _id: 1 }).skip((page - 1) * limit).limit(limit),
+    User.find()
+      .sort({ createdAt: 1, _id: 1 })
+      .skip((page - 1) * limit)
+      .limit(limit),
     User.countDocuments(),
   ]);
   return toPaginated(docs.map(toPublicUser), total, page, limit);
@@ -52,13 +55,19 @@ export async function removeUserAndReviews(userId: string): Promise<void> {
  * The password is always reset to the configured one, so an account someone registered
  * with the admin email beforehand cannot become admin with the squatter's password.
  */
-export async function ensureAdmin(input: { username: string; email: string; password: string }): Promise<'created' | 'promoted'> {
+export async function ensureAdmin(input: {
+  username: string;
+  email: string;
+  password: string;
+}): Promise<'created' | 'promoted'> {
   const { username, email, password } = registerSchema.parse(input);
   const passwordHash = await hashPassword(password);
   const existing = await User.findOne({ email });
   const usernameOwner = await User.findOne({ username }).collation({ locale: 'en', strength: 2 });
   if (usernameOwner && usernameOwner.email !== email) {
-    throw conflict(`The username "${username}" is already used by another account (${usernameOwner.email}); choose another ADMIN_USERNAME`);
+    throw conflict(
+      `The username "${username}" is already used by another account (${usernameOwner.email}); choose another ADMIN_USERNAME`,
+    );
   }
   if (existing) {
     existing.set({ role: 'admin', passwordHash });

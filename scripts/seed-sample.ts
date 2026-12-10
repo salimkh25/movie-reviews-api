@@ -19,9 +19,14 @@ async function main(): Promise<void> {
 
   const counts = await seedSampleData();
   console.log(`Created ${counts.users} users, ${counts.movies} movies, ${counts.reviews} reviews.`);
-  console.log(`Log in as admin_demo@example.com, alice@example.com or bob@example.com with password "${SAMPLE_PASSWORD}".`);
+  console.log(
+    `Log in as admin_demo@example.com, alice@example.com or bob@example.com with password "${SAMPLE_PASSWORD}".`,
+  );
   const top = await listMovies({ page: 1, limit: 3, sort: '-averageRating' });
-  console.log('Top rated:', top.data.map((m) => `${m.title} (${m.averageRating}, ${m.reviewCount} reviews)`).join('; '));
+  console.log(
+    'Top rated:',
+    top.data.map((m) => `${m.title} (${m.averageRating}, ${m.reviewCount} reviews)`).join('; '),
+  );
   await disconnectDb();
 }
 

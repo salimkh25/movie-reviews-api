@@ -65,7 +65,11 @@ const definition = {
         responses: {
           200: {
             description: 'Service is up',
-            content: { 'application/json': { schema: { type: 'object', properties: { status: { type: 'string', example: 'ok' } } } } },
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { status: { type: 'string', example: 'ok' } } },
+              },
+            },
           },
         },
       },
@@ -85,8 +89,18 @@ const definition = {
     parameters: {
       Page: { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, default: 1 } },
       Limit: { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 } },
-      IdPath: { name: 'id', in: 'path', required: true, schema: { type: 'string', example: '665f1c2a9b1e8a0012345678' } },
-      MovieIdPath: { name: 'movieId', in: 'path', required: true, schema: { type: 'string', example: '665f1c2a9b1e8a0012345678' } },
+      IdPath: {
+        name: 'id',
+        in: 'path',
+        required: true,
+        schema: { type: 'string', example: '665f1c2a9b1e8a0012345678' },
+      },
+      MovieIdPath: {
+        name: 'movieId',
+        in: 'path',
+        required: true,
+        schema: { type: 'string', example: '665f1c2a9b1e8a0012345678' },
+      },
     },
     responses: {
       ValidationError: errorResponse('Invalid input (VALIDATION_ERROR) or malformed id (INVALID_ID)'),
@@ -106,12 +120,22 @@ const definition = {
               code: {
                 type: 'string',
                 enum: [
-                  'VALIDATION_ERROR', 'INVALID_ID', 'UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND', 'CONFLICT',
-                  'PAYLOAD_TOO_LARGE', 'TOO_MANY_REQUESTS', 'INTERNAL_ERROR',
+                  'VALIDATION_ERROR',
+                  'INVALID_ID',
+                  'UNAUTHORIZED',
+                  'FORBIDDEN',
+                  'NOT_FOUND',
+                  'CONFLICT',
+                  'PAYLOAD_TOO_LARGE',
+                  'TOO_MANY_REQUESTS',
+                  'INTERNAL_ERROR',
                 ],
               },
               message: { type: 'string' },
-              details: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, message: { type: 'string' } } } },
+              details: {
+                type: 'array',
+                items: { type: 'object', properties: { path: { type: 'string' }, message: { type: 'string' } } },
+              },
             },
           },
         },
@@ -178,7 +202,12 @@ const definition = {
           description: { type: 'string' },
           createdBy: { type: 'string', description: 'Id of the user who added the movie' },
           reviewCount: { type: 'integer', example: 3 },
-          averageRating: { type: 'number', nullable: true, example: 7.7, description: '1 decimal; null when the movie has no reviews yet' },
+          averageRating: {
+            type: 'number',
+            nullable: true,
+            example: 7.7,
+            description: '1 decimal; null when the movie has no reviews yet',
+          },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
         },
@@ -219,9 +248,8 @@ const definition = {
   },
 };
 
-
 export const swaggerSpec = swaggerJsdoc({
   definition,
   // Picks up the @openapi blocks from the route files (ts in dev/tests, js after build).
   apis: [path.join(__dirname, '../modules/**/*.routes.{ts,js}')],
-}) as Record<string, any>;
+}) as Record<string, unknown>;

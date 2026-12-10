@@ -2,7 +2,7 @@
 export const toJSONOptions = {
   virtuals: true,
   versionKey: false,
-  transform: (_doc: unknown, ret: Record<string, any>) => {
+  transform: (_doc: unknown, ret: Record<string, unknown>) => {
     ret.id = String(ret._id);
     delete ret._id;
     delete ret.passwordHash;

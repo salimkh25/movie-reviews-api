@@ -1,5 +1,4 @@
 import { Types } from 'mongoose';
-import { Movie } from '../../src/modules/movies/movie.model';
 import { createMovie, deleteMovie, getMovieById, updateMovie } from '../../src/modules/movies/movies.service';
 import { useTestDb } from '../helpers/db';
 import { createUser, movieInput, seedMovie } from '../helpers/factories';
@@ -16,7 +15,9 @@ describe('movies service', () => {
   it('rejects a duplicate title + year with 409', async () => {
     const { actor } = await createUser();
     await createMovie(movieInput({ title: 'Heat', releaseYear: 1995 }), actor);
-    await expect(createMovie(movieInput({ title: 'Heat', releaseYear: 1995 }), actor)).rejects.toMatchObject({ code: 11000 });
+    await expect(createMovie(movieInput({ title: 'Heat', releaseYear: 1995 }), actor)).rejects.toMatchObject({
+      code: 11000,
+    });
   });
 
   it('forbids a non-owner from editing and leaves the movie unchanged', async () => {
@@ -53,5 +54,7 @@ describe('movies service', () => {
 it('treats titles case-insensitively when checking for duplicates', async () => {
   const { actor } = await createUser();
   await createMovie(movieInput({ title: 'The Matrix', releaseYear: 1999 }), actor);
-  await expect(createMovie(movieInput({ title: 'the matrix', releaseYear: 1999 }), actor)).rejects.toMatchObject({ code: 11000 });
+  await expect(createMovie(movieInput({ title: 'the matrix', releaseYear: 1999 }), actor)).rejects.toMatchObject({
+    code: 11000,
+  });
 });

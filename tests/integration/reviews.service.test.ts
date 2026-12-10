@@ -65,7 +65,9 @@ describe('review rules', () => {
     const admin = await createUser({ role: 'admin' });
     const movie = await seedMovie(author.actor);
     const review = await seedReview(movie.id, author.actor, 5);
-    await expect(updateReview(review.id, { text: 'edited by admin' }, admin.actor)).rejects.toMatchObject({ status: 403 });
+    await expect(updateReview(review.id, { text: 'edited by admin' }, admin.actor)).rejects.toMatchObject({
+      status: 403,
+    });
     await deleteReview(review.id, admin.actor);
     await expect(getReviewById(review.id)).rejects.toMatchObject({ status: 404 });
   });
@@ -104,7 +106,9 @@ describe('listReviewsForMovie', () => {
   });
 
   it('returns 404 for a missing movie', async () => {
-    await expect(listReviewsForMovie(new Types.ObjectId().toString(), { page: 1, limit: 20 })).rejects.toMatchObject({ status: 404 });
+    await expect(listReviewsForMovie(new Types.ObjectId().toString(), { page: 1, limit: 20 })).rejects.toMatchObject({
+      status: 404,
+    });
   });
 });
 

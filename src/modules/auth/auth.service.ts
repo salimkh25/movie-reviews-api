@@ -49,7 +49,8 @@ async function findWithPassword(userId: string) {
 /** Changes the password and revokes every token issued before; returns a fresh token. */
 export async function changePassword(userId: string, input: ChangePasswordInput): Promise<AuthResult> {
   const doc = await findWithPassword(userId);
-  if (!(await verifyPassword(input.currentPassword, doc.passwordHash))) throw unauthorized('Current password is incorrect');
+  if (!(await verifyPassword(input.currentPassword, doc.passwordHash)))
+    throw unauthorized('Current password is incorrect');
   doc.passwordHash = await hashPassword(input.newPassword);
   doc.tokenVersion += 1;
   await doc.save();

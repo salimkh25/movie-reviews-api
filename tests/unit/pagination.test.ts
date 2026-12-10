@@ -12,6 +12,12 @@ describe('pagination', () => {
     expect(() => paginationSchema.parse({ page: '0' })).toThrow();
   });
   it('computes totalPages', () => {
-    expect(toPaginated([1, 2, 3], 45, 2, 20)).toEqual({ data: [1, 2, 3], page: 2, limit: 20, total: 45, totalPages: 3 });
+    expect(toPaginated([1, 2, 3], 45, 2, 20)).toEqual({
+      data: [1, 2, 3],
+      page: 2,
+      limit: 20,
+      total: 45,
+      totalPages: 3,
+    });
   });
 });

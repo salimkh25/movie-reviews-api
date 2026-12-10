@@ -15,14 +15,20 @@ describe('POST /api/movies', () => {
 
   it('creates a movie owned by the caller', async () => {
     const { token, user } = await createUser();
-    const res = await request(app).post('/api/movies').set(authHeader(token)).send(movieInput({ title: 'Heat' }));
+    const res = await request(app)
+      .post('/api/movies')
+      .set(authHeader(token))
+      .send(movieInput({ title: 'Heat' }));
     expect(res.status).toBe(201);
     expect(res.body).toMatchObject({ title: 'Heat', createdBy: user.id, reviewCount: 0, averageRating: null });
   });
 
   it('rejects server-owned fields in the body', async () => {
     const { token } = await createUser();
-    const res = await request(app).post('/api/movies').set(authHeader(token)).send({ ...movieInput(), averageRating: 9 });
+    const res = await request(app)
+      .post('/api/movies')
+      .set(authHeader(token))
+      .send({ ...movieInput(), averageRating: 9 });
     expect(res.status).toBe(400);
     expect(await Movie.countDocuments()).toBe(0);
   });
@@ -78,7 +84,10 @@ describe('PATCH /api/movies/:id', () => {
   it('lets the owner update', async () => {
     const owner = await createUser();
     const movie = await seedMovie(owner.actor);
-    const res = await request(app).patch(`/api/movies/${movie.id}`).set(authHeader(owner.token)).send({ title: 'New title' });
+    const res = await request(app)
+      .patch(`/api/movies/${movie.id}`)
+      .set(authHeader(owner.token))
+      .send({ title: 'New title' });
     expect(res.status).toBe(200);
     expect(res.body.title).toBe('New title');
   });
@@ -109,7 +118,10 @@ describe('DELETE /api/movies/:id', () => {
 describe('request body limits', () => {
   it('returns 413 for an oversized body', async () => {
     const { token } = await createUser();
-    const res = await request(app).post('/api/movies').set(authHeader(token)).send({ title: 'x'.repeat(200_000) });
+    const res = await request(app)
+      .post('/api/movies')
+      .set(authHeader(token))
+      .send({ title: 'x'.repeat(200_000) });
     expect(res.status).toBe(413);
     expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
   });
@@ -132,10 +144,16 @@ describe('movie permissions over HTTP (full matrix)', () => {
     const admin = await createUser({ role: 'admin' });
     const movie = await seedMovie(owner.actor);
     expect((await request(app).patch(`/api/movies/${movie.id}`).send({ title: 'X' })).status).toBe(401);
-    const byAdmin = await request(app).patch(`/api/movies/${movie.id}`).set(authHeader(admin.token)).send({ title: 'Fixed by admin' });
+    const byAdmin = await request(app)
+      .patch(`/api/movies/${movie.id}`)
+      .set(authHeader(admin.token))
+      .send({ title: 'Fixed by admin' });
     expect(byAdmin.status).toBe(200);
     expect(byAdmin.body.title).toBe('Fixed by admin');
-    const missing = await request(app).patch(`/api/movies/${new Types.ObjectId()}`).set(authHeader(admin.token)).send({ title: 'X' });
+    const missing = await request(app)
+      .patch(`/api/movies/${new Types.ObjectId()}`)
+      .set(authHeader(admin.token))
+      .send({ title: 'X' });
     expect(missing.status).toBe(404);
   });
 

@@ -39,7 +39,8 @@ describe('Swagger documentation', () => {
         const isWrite = method !== 'get';
         const isAdminOrMe = path.startsWith('/api/users') || path === '/api/auth/me';
         if ((isWrite && !PUBLIC_WRITES.includes(path)) || isAdminOrMe) {
-          if (!op.security?.some((s: Record<string, unknown>) => 'bearerAuth' in s)) missing.push(`${method.toUpperCase()} ${path}`);
+          if (!op.security?.some((s: Record<string, unknown>) => 'bearerAuth' in s))
+            missing.push(`${method.toUpperCase()} ${path}`);
         }
       }
     }

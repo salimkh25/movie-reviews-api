@@ -37,7 +37,11 @@ describe('validate middleware', () => {
 
   it('passes a ZodError to next when the body is invalid', () => {
     const next = jest.fn();
-    validate({ body: z.object({ name: z.string() }).strict() })(mockReq({ body: { name: 'a', role: 'admin' } }), mockRes(), next);
+    validate({ body: z.object({ name: z.string() }).strict() })(
+      mockReq({ body: { name: 'a', role: 'admin' } }),
+      mockRes(),
+      next,
+    );
     expect(next.mock.calls[0][0]).toBeInstanceOf(z.ZodError);
   });
 });

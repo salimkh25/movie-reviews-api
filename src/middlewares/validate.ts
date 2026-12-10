@@ -6,12 +6,10 @@ import { invalidId } from '../utils/AppError';
 
 const INVALID_ID = 'INVALID_ID';
 
-export const objectId = z
-  .string()
-  .refine((v) => mongoose.isValidObjectId(v) && /^[0-9a-fA-F]{24}$/.test(v), {
-    message: 'Must be a valid id',
-    params: { code: INVALID_ID },
-  });
+export const objectId = z.string().refine((v) => mongoose.isValidObjectId(v) && /^[0-9a-fA-F]{24}$/.test(v), {
+  message: 'Must be a valid id',
+  params: { code: INVALID_ID },
+});
 
 /** Schema for a route param that must be a MongoDB ObjectId, e.g. objectIdParam('id'). */
 export function objectIdParam(name: string) {

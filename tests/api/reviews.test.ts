@@ -1,7 +1,6 @@
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../../src/app';
-import { Review } from '../../src/modules/reviews/review.model';
 import { useTestDb } from '../helpers/db';
 import { authHeader, createUser, seedMovie, seedReview } from '../helpers/factories';
 
@@ -27,7 +26,12 @@ describe('POST /api/movies/:movieId/reviews', () => {
     const reviewer = await createUser();
     const res = await request(app).post(`/api/movies/${movie.id}/reviews`).set(authHeader(reviewer.token)).send(review);
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ rating: 8, text: 'Loved it.', movie: movie.id, user: { id: reviewer.user.id, username: reviewer.user.username } });
+    expect(res.body).toMatchObject({
+      rating: 8,
+      text: 'Loved it.',
+      movie: movie.id,
+      user: { id: reviewer.user.id, username: reviewer.user.username },
+    });
 
     const details = await request(app).get(`/api/movies/${movie.id}`);
     expect(details.body).toMatchObject({ reviewCount: 1, averageRating: 8 });
@@ -95,8 +99,12 @@ describe('/api/reviews/:id', () => {
     const other = await createUser();
     const admin = await createUser({ role: 'admin' });
     const r = await seedReview(movie.id, owner.actor, 6);
-    expect((await request(app).patch(`/api/reviews/${r.id}`).set(authHeader(other.token)).send({ rating: 1 })).status).toBe(403);
-    expect((await request(app).patch(`/api/reviews/${r.id}`).set(authHeader(admin.token)).send({ rating: 1 })).status).toBe(403);
+    expect(
+      (await request(app).patch(`/api/reviews/${r.id}`).set(authHeader(other.token)).send({ rating: 1 })).status,
+    ).toBe(403);
+    expect(
+      (await request(app).patch(`/api/reviews/${r.id}`).set(authHeader(admin.token)).send({ rating: 1 })).status,
+    ).toBe(403);
   });
 
   it('lets an admin delete and resets the movie count', async () => {
@@ -104,7 +112,10 @@ describe('/api/reviews/:id', () => {
     const admin = await createUser({ role: 'admin' });
     const r = await seedReview(movie.id, owner.actor, 6);
     expect((await request(app).delete(`/api/reviews/${r.id}`).set(authHeader(admin.token))).status).toBe(204);
-    expect((await request(app).get(`/api/movies/${movie.id}`)).body).toMatchObject({ reviewCount: 0, averageRating: null });
+    expect((await request(app).get(`/api/movies/${movie.id}`)).body).toMatchObject({
+      reviewCount: 0,
+      averageRating: null,
+    });
   });
 
   it('returns 400 INVALID_ID for a malformed review id', async () => {
@@ -135,7 +146,10 @@ describe('review permissions and validation over HTTP', () => {
   it.each([[0], [11], [7.5], ['8']])('rejects rating %p', async (rating) => {
     const { movie } = await movieByOwner();
     const { token } = await createUser();
-    const res = await request(app).post(`/api/movies/${movie.id}/reviews`).set(authHeader(token)).send({ ...review, rating });
+    const res = await request(app)
+      .post(`/api/movies/${movie.id}/reviews`)
+      .set(authHeader(token))
+      .send({ ...review, rating });
     expect(res.status).toBe(400);
   });
 
@@ -147,6 +161,9 @@ describe('review permissions and validation over HTTP', () => {
       .set(authHeader(owner.token))
       .send({ [field]: new Types.ObjectId().toString() });
     expect(res.status).toBe(400);
-    expect((await request(app).get(`/api/reviews/${r.id}`)).body).toMatchObject({ movie: movie.id, user: { id: owner.user.id } });
+    expect((await request(app).get(`/api/reviews/${r.id}`)).body).toMatchObject({
+      movie: movie.id,
+      user: { id: owner.user.id },
+    });
   });
 });

@@ -1,9 +1,10 @@
 import express from 'express';
 import helmet from 'helmet';
+import morgan from 'morgan';
 import cors from 'cors';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './docs/swagger';
-import rateLimit from 'express-rate-limit';
+import { rateLimit } from 'express-rate-limit';
 import { env } from './config/env';
 import { AppError } from './utils/AppError';
 import { buildAuthRouter } from './modules/auth/auth.routes';
@@ -26,6 +27,8 @@ export function createApp(options: AppOptions = {}): express.Express {
 
   app.use(helmet());
   app.use(cors({ origin: corsOrigin === '*' ? '*' : corsOrigin.split(',').map((o) => o.trim()) }));
+  // One log line per request (method, path, status, time); silent during tests.
+  if (env.NODE_ENV !== 'test') app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {

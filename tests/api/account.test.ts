@@ -72,13 +72,19 @@ describe('DELETE /api/auth/me', () => {
 
   it('refuses a wrong password', async () => {
     const me = await createUser();
-    const res = await request(app).delete('/api/auth/me').set(authHeader(me.token)).send({ password: 'wrong-password' });
+    const res = await request(app)
+      .delete('/api/auth/me')
+      .set(authHeader(me.token))
+      .send({ password: 'wrong-password' });
     expect(res.status).toBe(401);
   });
 
   it('does not let an admin delete their own account (the system could end up with no admin)', async () => {
     const admin = await createUser({ role: 'admin' });
-    const res = await request(app).delete('/api/auth/me').set(authHeader(admin.token)).send({ password: admin.password });
+    const res = await request(app)
+      .delete('/api/auth/me')
+      .set(authHeader(admin.token))
+      .send({ password: admin.password });
     expect(res.status).toBe(400);
   });
 });
@@ -86,7 +92,8 @@ describe('DELETE /api/auth/me', () => {
 describe('auth rate limiting', () => {
   it('returns 429 after too many login attempts from one client', async () => {
     const limited = createApp({ authRateLimit: 2 });
-    const attempt = () => request(limited).post('/api/auth/login').send({ email: 'x@example.com', password: 'whatever1' });
+    const attempt = () =>
+      request(limited).post('/api/auth/login').send({ email: 'x@example.com', password: 'whatever1' });
     expect((await attempt()).status).toBe(401);
     expect((await attempt()).status).toBe(401);
     const third = await attempt();

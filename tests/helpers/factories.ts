@@ -58,6 +58,11 @@ export function seedMovie(owner: AuthUser, overrides: Partial<CreateMovieInput> 
   return createMovie(movieInput(overrides), owner);
 }
 
-export function seedReview(movieId: string, actor: AuthUser, rating: number, text = 'Worth watching.'): Promise<ReviewDTO> {
+export function seedReview(
+  movieId: string,
+  actor: AuthUser,
+  rating: number,
+  text = 'Worth watching.',
+): Promise<ReviewDTO> {
   return createReview(movieId, { rating, text }, actor);
 }

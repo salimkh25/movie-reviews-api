@@ -21,9 +21,11 @@ export class AppError extends Error {
   }
 }
 
-export const badRequest = (message: string, details?: unknown) => new AppError(400, 'VALIDATION_ERROR', message, details);
+export const badRequest = (message: string, details?: unknown) =>
+  new AppError(400, 'VALIDATION_ERROR', message, details);
 export const invalidId = (message = 'Invalid id') => new AppError(400, 'INVALID_ID', message);
 export const unauthorized = (message = 'Authentication required') => new AppError(401, 'UNAUTHORIZED', message);
-export const forbidden = (message = 'You are not allowed to perform this action') => new AppError(403, 'FORBIDDEN', message);
+export const forbidden = (message = 'You are not allowed to perform this action') =>
+  new AppError(403, 'FORBIDDEN', message);
 export const notFound = (message = 'Resource not found') => new AppError(404, 'NOT_FOUND', message);
 export const conflict = (message: string) => new AppError(409, 'CONFLICT', message);

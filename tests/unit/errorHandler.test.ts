@@ -52,7 +52,13 @@ describe('errorHandler', () => {
   });
 
   it('keeps other client errors from body parsing as 4xx instead of 500', () => {
-    const res = run(Object.assign(new Error('unsupported content encoding "br2"'), { status: 415, expose: true, type: 'encoding.unsupported' }));
+    const res = run(
+      Object.assign(new Error('unsupported content encoding "br2"'), {
+        status: 415,
+        expose: true,
+        type: 'encoding.unsupported',
+      }),
+    );
     expect(res.statusCode).toBe(415);
   });
 

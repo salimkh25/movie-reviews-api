@@ -16,7 +16,10 @@ const userSchema = new Schema(
 );
 
 // Case-insensitive uniqueness: 'alice' and 'ALICE' cannot both exist (no impersonation in reviews).
-userSchema.index({ username: 1 }, { name: 'username_ci_unique', unique: true, collation: { locale: 'en', strength: 2 } });
+userSchema.index(
+  { username: 1 },
+  { name: 'username_ci_unique', unique: true, collation: { locale: 'en', strength: 2 } },
+);
 
 export type UserFields = InferSchemaType<typeof userSchema>;
 export type UserDoc = HydratedDocument<UserFields>;

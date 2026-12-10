@@ -28,5 +28,7 @@ describe('buildMovieFilter', () => {
 });
 
 it('builds an inclusive year range', () => {
-  expect(buildMovieFilter({ ...base, yearFrom: 1990, yearTo: 2000 })).toEqual({ releaseYear: { $gte: 1990, $lte: 2000 } });
+  expect(buildMovieFilter({ ...base, yearFrom: 1990, yearTo: 2000 })).toEqual({
+    releaseYear: { $gte: 1990, $lte: 2000 },
+  });
 });
