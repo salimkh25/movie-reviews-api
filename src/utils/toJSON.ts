@@ -6,6 +6,7 @@ export const toJSONOptions = {
     ret.id = String(ret._id);
     delete ret._id;
     delete ret.passwordHash;
+    delete ret.tokenVersion;
     return ret;
   },
 };

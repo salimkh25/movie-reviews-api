@@ -30,7 +30,7 @@ export const updateMovieSchema = createMovieSchema
   .strict()
   .refine((v) => Object.keys(v).length > 0, { message: 'Provide at least one field to update' });
 
-export type CreateMovieInput = z.input<typeof createMovieSchema>;
+export type CreateMovieInput = z.infer<typeof createMovieSchema>;
 export type UpdateMovieInput = z.infer<typeof updateMovieSchema>;
 
 export const movieIdParams = objectIdParam('id');

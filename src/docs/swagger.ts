@@ -94,6 +94,7 @@ const definition = {
       Forbidden: errorResponse('Authenticated but not allowed'),
       NotFound: errorResponse('Resource not found'),
       Conflict: errorResponse('Duplicate resource'),
+      TooManyRequests: errorResponse('Too many login/register attempts; try again later'),
     },
     schemas: {
       Error: {
@@ -104,7 +105,10 @@ const definition = {
             properties: {
               code: {
                 type: 'string',
-                enum: ['VALIDATION_ERROR', 'INVALID_ID', 'UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND', 'CONFLICT', 'INTERNAL_ERROR'],
+                enum: [
+                  'VALIDATION_ERROR', 'INVALID_ID', 'UNAUTHORIZED', 'FORBIDDEN', 'NOT_FOUND', 'CONFLICT',
+                  'PAYLOAD_TOO_LARGE', 'TOO_MANY_REQUESTS', 'INTERNAL_ERROR',
+                ],
               },
               message: { type: 'string' },
               details: { type: 'array', items: { type: 'object', properties: { path: { type: 'string' }, message: { type: 'string' } } } },

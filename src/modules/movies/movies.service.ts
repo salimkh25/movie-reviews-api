@@ -6,7 +6,7 @@ import { escapeRegex } from '../../utils/escapeRegex';
 import { toPaginated, type Paginated } from '../../utils/pagination';
 import { deleteReviewsByMovie } from '../reviews/reviews.service';
 import { Movie, toMovieDTO, type MovieDoc, type MovieDTO, type MovieFields } from './movie.model';
-import { createMovieSchema, type CreateMovieInput, type MovieQuery, type UpdateMovieInput } from './movies.schemas';
+import type { CreateMovieInput, MovieQuery, UpdateMovieInput } from './movies.schemas';
 
 async function findMovieOr404(id: string): Promise<MovieDoc> {
   const doc = await Movie.findById(id);
@@ -15,8 +15,7 @@ async function findMovieOr404(id: string): Promise<MovieDoc> {
 }
 
 export async function createMovie(input: CreateMovieInput, actor: AuthUser): Promise<MovieDTO> {
-  const data = createMovieSchema.parse(input);
-  const doc = await Movie.create({ ...data, createdBy: actor.id });
+  const doc = await Movie.create({ ...input, createdBy: actor.id });
   return toMovieDTO(doc);
 }
 

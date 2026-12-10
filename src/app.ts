@@ -3,18 +3,29 @@ import helmet from 'helmet';
 import cors from 'cors';
 import swaggerUi from 'swagger-ui-express';
 import { swaggerSpec } from './docs/swagger';
-import { authRouter } from './modules/auth/auth.routes';
+import rateLimit from 'express-rate-limit';
+import { env } from './config/env';
+import { AppError } from './utils/AppError';
+import { buildAuthRouter } from './modules/auth/auth.routes';
 import { usersRouter } from './modules/users/users.routes';
 import { movieRouter } from './modules/movies/movies.routes';
 import { reviewsRouter } from './modules/reviews/reviews.routes';
 import { notFound } from './middlewares/notFound';
 import { errorHandler } from './middlewares/errorHandler';
 
-export function createApp(): express.Express {
+export interface AppOptions {
+  /** Max login/register requests per client per 15 minutes (default: AUTH_RATE_LIMIT). */
+  authRateLimit?: number;
+  /** "*" or comma-separated allowed origins (default: CORS_ORIGIN). */
+  corsOrigin?: string;
+}
+
+export function createApp(options: AppOptions = {}): express.Express {
+  const { authRateLimit = env.AUTH_RATE_LIMIT, corsOrigin = env.CORS_ORIGIN } = options;
   const app = express();
 
   app.use(helmet());
-  app.use(cors());
+  app.use(cors({ origin: corsOrigin === '*' ? '*' : corsOrigin.split(',').map((o) => o.trim()) }));
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
@@ -26,7 +37,15 @@ export function createApp(): express.Express {
   });
   app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(swaggerSpec, { customSiteTitle: 'Movie Reviews API' }));
 
-  app.use('/api/auth', authRouter);
+  const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: authRateLimit,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    handler: (_req, _res, next) =>
+      next(new AppError(429, 'TOO_MANY_REQUESTS', 'Too many attempts, please try again later')),
+  });
+  app.use('/api/auth', buildAuthRouter(authLimiter));
   app.use('/api/users', usersRouter);
   app.use('/api/movies', movieRouter);
   app.use('/api/reviews', reviewsRouter);

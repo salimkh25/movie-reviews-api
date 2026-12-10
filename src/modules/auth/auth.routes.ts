@@ -1,10 +1,8 @@
-import { Router } from 'express';
+import { Router, type RequestHandler } from 'express';
 import { validate } from '../../middlewares/validate';
 import { authenticate } from '../../middlewares/authenticate';
-import { loginSchema, registerSchema } from './auth.schemas';
+import { changePasswordSchema, deleteAccountSchema, loginSchema, registerSchema } from './auth.schemas';
 import * as controller from './auth.controller';
-
-export const authRouter = Router();
 
 /**
  * @openapi
@@ -25,6 +23,7 @@ export const authRouter = Router();
  *             schema: { $ref: '#/components/schemas/AuthResult' }
  *       400: { $ref: '#/components/responses/ValidationError' }
  *       409: { $ref: '#/components/responses/Conflict' }
+ *       429: { $ref: '#/components/responses/TooManyRequests' }
  * /api/auth/login:
  *   post:
  *     tags: [Auth]
@@ -42,6 +41,7 @@ export const authRouter = Router();
  *             schema: { $ref: '#/components/schemas/AuthResult' }
  *       400: { $ref: '#/components/responses/ValidationError' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       429: { $ref: '#/components/responses/TooManyRequests' }
  * /api/auth/me:
  *   get:
  *     tags: [Auth]
@@ -54,7 +54,63 @@ export const authRouter = Router();
  *           application/json:
  *             schema: { $ref: '#/components/schemas/User' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *   delete:
+ *     tags: [Auth]
+ *     summary: Delete your own account and your reviews (not available to admins)
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [password]
+ *             additionalProperties: false
+ *             properties: { password: { type: string, example: 'password123' } }
+ *     responses:
+ *       204: { description: Deleted }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ * /api/auth/me/password:
+ *   patch:
+ *     tags: [Auth]
+ *     summary: Change your password (revokes all older tokens, returns a new one)
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             required: [currentPassword, newPassword]
+ *             additionalProperties: false
+ *             properties:
+ *               currentPassword: { type: string, example: 'password123' }
+ *               newPassword: { type: string, minLength: 8, maxLength: 72, example: 'a-better-password' }
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AuthResult' }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ * /api/auth/logout:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Log out everywhere (revokes every token you hold)
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       204: { description: Logged out }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
  */
-authRouter.post('/register', validate({ body: registerSchema }), controller.register);
-authRouter.post('/login', validate({ body: loginSchema }), controller.login);
-authRouter.get('/me', authenticate, controller.me);
+export function buildAuthRouter(authLimiter: RequestHandler): Router {
+  const authRouter = Router();
+  authRouter.post('/register', authLimiter, validate({ body: registerSchema }), controller.register);
+  authRouter.post('/login', authLimiter, validate({ body: loginSchema }), controller.login);
+  authRouter.get('/me', authenticate, controller.me);
+  authRouter.delete('/me', authenticate, validate({ body: deleteAccountSchema }), controller.deleteAccount);
+  authRouter.patch('/me/password', authenticate, validate({ body: changePasswordSchema }), controller.changePassword);
+  authRouter.post('/logout', authenticate, controller.logout);
+  return authRouter;
+}

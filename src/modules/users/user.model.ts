@@ -9,6 +9,8 @@ const userSchema = new Schema(
     email: { type: String, required: true, unique: true, trim: true, lowercase: true },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ROLES, default: 'user', required: true },
+    // Bumped on logout and password change; tokens carrying an older version are rejected.
+    tokenVersion: { type: Number, default: 0 },
   },
   { timestamps: true, toJSON: toJSONOptions },
 );

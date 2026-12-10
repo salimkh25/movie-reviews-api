@@ -10,6 +10,8 @@ const EXPECTED_PATHS = [
   '/api/auth/register',
   '/api/auth/login',
   '/api/auth/me',
+  '/api/auth/me/password',
+  '/api/auth/logout',
   '/api/users',
   '/api/users/{id}',
   '/api/users/{id}/role',
