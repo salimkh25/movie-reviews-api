@@ -1,0 +1,31 @@
+import type { AuthUser, Role } from '../../types/express';
+import { badRequest, notFound } from '../../utils/AppError';
+import { toPaginated, type Paginated, type Pagination } from '../../utils/pagination';
+import { User, toPublicUser, type PublicUser } from './user.model';
+
+export async function listUsers({ page, limit }: Pagination): Promise<Paginated<PublicUser>> {
+  const [docs, total] = await Promise.all([
+    User.find().sort({ createdAt: 1, _id: 1 }).skip((page - 1) * limit).limit(limit),
+    User.countDocuments(),
+  ]);
+  return toPaginated(docs.map(toPublicUser), total, page, limit);
+}
+
+export async function getUserById(id: string): Promise<PublicUser> {
+  const doc = await User.findById(id);
+  if (!doc) throw notFound('User not found');
+  return toPublicUser(doc);
+}
+
+export async function updateUserRole(actor: AuthUser, targetId: string, role: Role): Promise<PublicUser> {
+  if (actor.id === targetId) throw badRequest('Admins cannot change their own role');
+  const doc = await User.findByIdAndUpdate(targetId, { role }, { new: true });
+  if (!doc) throw notFound('User not found');
+  return toPublicUser(doc);
+}
+
+export async function deleteUser(actor: AuthUser, targetId: string): Promise<void> {
+  if (actor.id === targetId) throw badRequest('Admins cannot delete themselves');
+  const doc = await User.findByIdAndDelete(targetId);
+  if (!doc) throw notFound('User not found');
+}
