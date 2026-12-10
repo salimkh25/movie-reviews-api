@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { objectIdParam } from '../../middlewares/validate';
+import { paginationSchema } from '../../utils/pagination';
 import { GENRES } from './genres';
 
 const MIN_YEAR = 1888; // the first surviving motion picture
@@ -29,3 +30,21 @@ export type CreateMovieInput = z.input<typeof createMovieSchema>;
 export type UpdateMovieInput = z.infer<typeof updateMovieSchema>;
 
 export const movieIdParams = objectIdParam('id');
+
+export const MOVIE_SORTS = [
+  'title', '-title', 'releaseYear', '-releaseYear', 'averageRating', '-averageRating', 'createdAt', '-createdAt',
+] as const;
+
+export const movieQuerySchema = paginationSchema
+  .extend({
+    title: z.string().trim().min(1).max(200).optional(),
+    genre: z.enum(GENRES).optional(),
+    director: z.string().trim().min(1).max(100).optional(),
+    actor: z.string().trim().min(1).max(100).optional(),
+    year: z.coerce.number().int().min(MIN_YEAR).max(9999).optional(),
+    minRating: z.coerce.number().min(0).max(10).optional(),
+    sort: z.enum(MOVIE_SORTS).default('-createdAt'),
+  })
+  .strict();
+
+export type MovieQuery = z.infer<typeof movieQuerySchema>;

@@ -17,3 +17,7 @@ export async function remove(req: Request, res: Response): Promise<void> {
   await moviesService.deleteMovie(req.valid.params.id, req.user!);
   res.status(204).end();
 }
+
+export async function list(req: Request, res: Response): Promise<void> {
+  res.json(await moviesService.listMovies(req.valid.query));
+}
