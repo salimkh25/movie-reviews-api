@@ -1,0 +1,29 @@
+import { login, register } from '../../src/modules/auth/auth.service';
+import { verifyToken } from '../../src/modules/auth/jwt';
+import { useTestDb } from '../helpers/db';
+
+useTestDb();
+
+const input = { username: 'alice', email: 'Alice@Example.com', password: 'password123' };
+
+describe('auth service', () => {
+  it('registers a regular user and returns a token for them', async () => {
+    const { user, token } = await register(input);
+    expect(user.role).toBe('user');
+    expect(user.email).toBe('alice@example.com');
+    expect(verifyToken(token).sub).toBe(user.id);
+  });
+
+  it('logs in with a case-insensitive email', async () => {
+    const { user } = await register(input);
+    const res = await login({ email: 'ALICE@example.com', password: 'password123' });
+    expect(res.user.id).toBe(user.id);
+  });
+
+  it('gives the same 401 for a wrong password and an unknown email', async () => {
+    await register(input);
+    const expected = { status: 401, message: 'Invalid email or password' };
+    await expect(login({ email: input.email, password: 'wrong-password' })).rejects.toMatchObject(expected);
+    await expect(login({ email: 'nobody@example.com', password: 'password123' })).rejects.toMatchObject(expected);
+  });
+});
