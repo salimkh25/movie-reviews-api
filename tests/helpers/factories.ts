@@ -1,6 +1,9 @@
 import { register } from '../../src/modules/auth/auth.service';
 import { User, type PublicUser } from '../../src/modules/users/user.model';
 import type { AuthUser, Role } from '../../src/types/express';
+import { createMovie } from '../../src/modules/movies/movies.service';
+import type { CreateMovieInput } from '../../src/modules/movies/movies.schemas';
+import type { MovieDTO } from '../../src/modules/movies/movie.model';
 
 let counter = 0;
 
@@ -31,4 +34,24 @@ export async function createUser(
 
 export function authHeader(token: string): { Authorization: string } {
   return { Authorization: `Bearer ${token}` };
+}
+
+let movieCounter = 0;
+
+export function movieInput(overrides: Partial<CreateMovieInput> = {}): CreateMovieInput {
+  movieCounter += 1;
+  return {
+    title: `Movie ${movieCounter}`,
+    releaseYear: 2000,
+    genres: ['Drama'],
+    director: 'Some Director',
+    actors: ['Actor One'],
+    description: 'A movie.',
+    ...overrides,
+  };
+}
+
+/** Named seed* so it never collides with the service function createMovie. */
+export function seedMovie(owner: AuthUser, overrides: Partial<CreateMovieInput> = {}): Promise<MovieDTO> {
+  return createMovie(movieInput(overrides), owner);
 }
