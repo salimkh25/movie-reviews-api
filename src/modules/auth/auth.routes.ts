@@ -6,6 +6,55 @@ import * as controller from './auth.controller';
 
 export const authRouter = Router();
 
+/**
+ * @openapi
+ * /api/auth/register:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Register a new user (role is always "user")
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/RegisterInput' }
+ *     responses:
+ *       201:
+ *         description: Created
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AuthResult' }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       409: { $ref: '#/components/responses/Conflict' }
+ * /api/auth/login:
+ *   post:
+ *     tags: [Auth]
+ *     summary: Log in and receive a JWT
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema: { $ref: '#/components/schemas/LoginInput' }
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/AuthResult' }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ * /api/auth/me:
+ *   get:
+ *     tags: [Auth]
+ *     summary: The current user
+ *     security: [{ bearerAuth: [] }]
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/User' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ */
 authRouter.post('/register', validate({ body: registerSchema }), controller.register);
 authRouter.post('/login', validate({ body: loginSchema }), controller.login);
 authRouter.get('/me', authenticate, controller.me);
