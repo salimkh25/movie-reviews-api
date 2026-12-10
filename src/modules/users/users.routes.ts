@@ -68,6 +68,7 @@ usersRouter.use(authenticate, requireRole('admin'));
  *           schema:
  *             type: object
  *             required: [role]
+ *             additionalProperties: false
  *             properties: { role: { type: string, enum: [user, admin] } }
  *     responses:
  *       200:

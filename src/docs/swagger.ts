@@ -1,6 +1,7 @@
 import path from 'path';
 import swaggerJsdoc from 'swagger-jsdoc';
 import { GENRES } from '../modules/movies/genres';
+import { MOVIE_SORTS } from '../modules/movies/movies.schemas';
 
 const errorResponse = (description: string) => ({
   description,
@@ -18,6 +19,32 @@ const paginated = (item: string) => ({
   },
 });
 
+const movieInputProperties = {
+  title: { type: 'string', minLength: 1, maxLength: 200, example: 'The Matrix' },
+  releaseYear: { type: 'integer', minimum: 1888, example: 1999, description: 'Up to the current year + 5' },
+  genres: {
+    type: 'array',
+    minItems: 1,
+    maxItems: 5,
+    uniqueItems: true,
+    items: { $ref: '#/components/schemas/Genre' },
+    example: ['Sci-Fi', 'Action'],
+  },
+  director: { type: 'string', minLength: 1, maxLength: 100, example: 'Lana Wachowski' },
+  actors: {
+    type: 'array',
+    maxItems: 50,
+    items: { type: 'string', minLength: 1, maxLength: 100 },
+    example: ['Keanu Reeves', 'Carrie-Anne Moss'],
+  },
+  description: { type: 'string', maxLength: 2000, example: 'A hacker discovers the world is a simulation.' },
+};
+
+const reviewInputProperties = {
+  rating: { type: 'integer', minimum: 1, maximum: 10, example: 8 },
+  text: { type: 'string', minLength: 1, maxLength: 2000, example: 'Mind-bending and stylish.' },
+};
+
 const definition = {
   openapi: '3.0.3',
   info: {
@@ -30,11 +57,26 @@ const definition = {
       'reviews can be edited only by their author and deleted by the author or an admin.',
   },
   servers: [{ url: '/' }],
+  paths: {
+    '/api/health': {
+      get: {
+        tags: ['Health'],
+        summary: 'Health check',
+        responses: {
+          200: {
+            description: 'Service is up',
+            content: { 'application/json': { schema: { type: 'object', properties: { status: { type: 'string', example: 'ok' } } } } },
+          },
+        },
+      },
+    },
+  },
   tags: [
     { name: 'Auth', description: 'Register, log in, current user' },
     { name: 'Movies', description: 'Movie catalog, search and details' },
     { name: 'Reviews', description: 'Reviews and ratings' },
     { name: 'Users', description: 'User management (admin only)' },
+    { name: 'Health', description: 'Service status' },
   ],
   components: {
     securitySchemes: {
@@ -97,29 +139,27 @@ const definition = {
         additionalProperties: false,
         properties: {
           email: { type: 'string', format: 'email', example: 'alice@example.com' },
-          password: { type: 'string', example: 'password123' },
+          password: { type: 'string', minLength: 1, maxLength: 72, example: 'password123' },
         },
       },
       AuthResult: {
         type: 'object',
         properties: { user: { $ref: '#/components/schemas/User' }, token: { type: 'string' } },
       },
+      Genre: { type: 'string', enum: [...GENRES] },
+      MovieSort: { type: 'string', enum: [...MOVIE_SORTS], default: '-createdAt' },
       MovieInput: {
         type: 'object',
         required: ['title', 'releaseYear', 'genres', 'director'],
         additionalProperties: false,
-        properties: {
-          title: { type: 'string', maxLength: 200, example: 'The Matrix' },
-          releaseYear: { type: 'integer', minimum: 1888, example: 1999 },
-          genres: { type: 'array', minItems: 1, maxItems: 5, items: { type: 'string', enum: [...GENRES] }, example: ['Sci-Fi', 'Action'] },
-          director: { type: 'string', maxLength: 100, example: 'Lana Wachowski' },
-          actors: { type: 'array', maxItems: 50, items: { type: 'string' }, example: ['Keanu Reeves', 'Carrie-Anne Moss'] },
-          description: { type: 'string', maxLength: 2000, example: 'A hacker discovers the world is a simulation.' },
-        },
+        properties: movieInputProperties,
       },
       MovieUpdate: {
-        allOf: [{ $ref: '#/components/schemas/MovieInput' }],
-        description: 'Any subset of MovieInput fields (at least one).',
+        type: 'object',
+        description: 'Any subset of the MovieInput fields (at least one).',
+        minProperties: 1,
+        additionalProperties: false,
+        properties: movieInputProperties,
         example: { title: 'The Matrix (Remastered)' },
       },
       Movie: {
@@ -134,7 +174,7 @@ const definition = {
           description: { type: 'string' },
           createdBy: { type: 'string', description: 'Id of the user who added the movie' },
           reviewCount: { type: 'integer', example: 3 },
-          averageRating: { type: 'number', example: 7.7, description: '1 decimal, 0 when there are no reviews' },
+          averageRating: { type: 'number', nullable: true, example: 7.7, description: '1 decimal; null when the movie has no reviews yet' },
           createdAt: { type: 'string', format: 'date-time' },
           updatedAt: { type: 'string', format: 'date-time' },
         },
@@ -143,14 +183,14 @@ const definition = {
         type: 'object',
         required: ['rating', 'text'],
         additionalProperties: false,
-        properties: {
-          rating: { type: 'integer', minimum: 1, maximum: 10, example: 8 },
-          text: { type: 'string', minLength: 1, maxLength: 2000, example: 'Mind-bending and stylish.' },
-        },
+        properties: reviewInputProperties,
       },
       ReviewUpdate: {
-        allOf: [{ $ref: '#/components/schemas/ReviewInput' }],
-        description: 'Any subset of ReviewInput fields (at least one).',
+        type: 'object',
+        description: 'Any subset of the ReviewInput fields (at least one).',
+        minProperties: 1,
+        additionalProperties: false,
+        properties: reviewInputProperties,
         example: { rating: 9 },
       },
       Review: {
@@ -158,7 +198,10 @@ const definition = {
         properties: {
           id: { type: 'string' },
           movie: { type: 'string' },
-          user: { type: 'object', properties: { id: { type: 'string' }, username: { type: 'string' } } },
+          user: {
+            type: 'object',
+            properties: { id: { type: 'string', nullable: true }, username: { type: 'string' } },
+          },
           rating: { type: 'integer' },
           text: { type: 'string' },
           createdAt: { type: 'string', format: 'date-time' },

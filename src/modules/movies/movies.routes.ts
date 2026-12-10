@@ -13,14 +13,17 @@ export const movieRouter = Router();
  *   get:
  *     tags: [Movies]
  *     summary: Search and list movies (public)
+ *     description: Text filters are case-insensitive substrings. Blank or out-of-range values return 400.
  *     parameters:
  *       - { name: title, in: query, description: 'Case-insensitive substring', schema: { type: string } }
- *       - { name: genre, in: query, schema: { type: string, enum: [Action, Adventure, Animation, Comedy, Crime, Documentary, Drama, Family, Fantasy, History, Horror, Music, Mystery, Romance, Sci-Fi, Thriller, War, Western] } }
+ *       - { name: genre, in: query, schema: { $ref: '#/components/schemas/Genre' } }
  *       - { name: director, in: query, description: 'Case-insensitive substring', schema: { type: string } }
  *       - { name: actor, in: query, description: 'Case-insensitive substring of any actor', schema: { type: string } }
- *       - { name: year, in: query, description: 'Exact release year', schema: { type: integer } }
+ *       - { name: year, in: query, description: 'Exact release year', schema: { type: integer, minimum: 1888, maximum: 9999 } }
+ *       - { name: yearFrom, in: query, description: 'Released in or after this year', schema: { type: integer, minimum: 1888, maximum: 9999 } }
+ *       - { name: yearTo, in: query, description: 'Released in or before this year', schema: { type: integer, minimum: 1888, maximum: 9999 } }
  *       - { name: minRating, in: query, schema: { type: number, minimum: 0, maximum: 10 } }
- *       - { name: sort, in: query, schema: { type: string, default: '-createdAt', enum: [title, -title, releaseYear, -releaseYear, averageRating, -averageRating, createdAt, -createdAt] } }
+ *       - { name: sort, in: query, description: 'Movies without reviews always come last when sorting by rating', schema: { $ref: '#/components/schemas/MovieSort' } }
  *       - $ref: '#/components/parameters/Page'
  *       - $ref: '#/components/parameters/Limit'
  *     responses:
