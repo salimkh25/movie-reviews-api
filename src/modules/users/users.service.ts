@@ -1,6 +1,8 @@
 import type { AuthUser, Role } from '../../types/express';
 import { badRequest, notFound } from '../../utils/AppError';
 import { toPaginated, type Paginated, type Pagination } from '../../utils/pagination';
+import { Review } from '../reviews/review.model';
+import { recalculateMovieRating } from '../reviews/reviews.service';
 import { User, toPublicUser, type PublicUser } from './user.model';
 
 export async function listUsers({ page, limit }: Pagination): Promise<Paginated<PublicUser>> {
@@ -26,6 +28,11 @@ export async function updateUserRole(actor: AuthUser, targetId: string, role: Ro
 
 export async function deleteUser(actor: AuthUser, targetId: string): Promise<void> {
   if (actor.id === targetId) throw badRequest('Admins cannot delete themselves');
-  const doc = await User.findByIdAndDelete(targetId);
-  if (!doc) throw notFound('User not found');
+  if (!(await User.exists({ _id: targetId }))) throw notFound('User not found');
+
+  // A review is personal, so it goes with its author; movies are shared catalog content and stay.
+  const movieIds = await Review.distinct('movie', { user: targetId });
+  await Review.deleteMany({ user: targetId });
+  await Promise.all(movieIds.map((id) => recalculateMovieRating(String(id))));
+  await User.deleteOne({ _id: targetId });
 }
