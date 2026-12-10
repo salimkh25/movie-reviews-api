@@ -5,13 +5,16 @@ export const ROLES = ['user', 'admin'] as const;
 
 const userSchema = new Schema(
   {
-    username: { type: String, required: true, unique: true, trim: true, minlength: 3, maxlength: 30 },
+    username: { type: String, required: true, trim: true, minlength: 3, maxlength: 30 },
     email: { type: String, required: true, unique: true, trim: true, lowercase: true },
     passwordHash: { type: String, required: true, select: false },
     role: { type: String, enum: ROLES, default: 'user', required: true },
   },
   { timestamps: true, toJSON: toJSONOptions },
 );
+
+// Case-insensitive uniqueness: 'alice' and 'ALICE' cannot both exist (no impersonation in reviews).
+userSchema.index({ username: 1 }, { name: 'username_ci_unique', unique: true, collation: { locale: 'en', strength: 2 } });
 
 export type UserFields = InferSchemaType<typeof userSchema>;
 export type UserDoc = HydratedDocument<UserFields>;

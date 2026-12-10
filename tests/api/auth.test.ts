@@ -77,3 +77,13 @@ describe('GET /api/auth/me', () => {
     expect(res.status).toBe(401);
   });
 });
+
+describe('username uniqueness', () => {
+  it('treats usernames case-insensitively so one user cannot impersonate another', async () => {
+    await request(app).post('/api/auth/register').send(body);
+    const res = await request(app)
+      .post('/api/auth/register')
+      .send({ ...body, username: 'ALICE', email: 'impostor@example.com' });
+    expect(res.status).toBe(409);
+  });
+});

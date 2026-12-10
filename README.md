@@ -130,7 +130,7 @@ npm run test:coverage  # ~98% line coverage
 
 The assignment leaves many details open on purpose. These are the decisions we made, each with its reason.
 
-**Roles.** There are two roles: `user` (the default at registration) and `admin`. Nobody can register as an admin. The first admin is created by `npm run seed:admin` from env vars. *Reason: self-registered admins would defeat the permission system.*
+**Roles.** There are two roles: `user` (the default at registration) and `admin`. Nobody can register as an admin. The first admin is created by `npm run seed:admin` from env vars. If an account with that email already exists, the script promotes it and resets its password to the configured one, so nobody can claim the admin email in advance. *Reason: self-registered admins would defeat the permission system.*
 
 **Who can do what:**
 
@@ -193,7 +193,7 @@ A review is returned with `user` populated as `{id, username}`.
 
 | Field | Rule |
 |---|---|
-| `username` | Unique, 3–30 chars, `^[a-zA-Z0-9_]+$` |
+| `username` | Unique (case-insensitive: `alice` and `ALICE` count as the same), 3–30 chars, `^[a-zA-Z0-9_]+$` |
 | `email` | Unique, stored lowercase, valid email |
 | `passwordHash` | bcrypt, cost 10, `select: false`, never serialized |
 | `role` | `user` or `admin` |
