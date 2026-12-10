@@ -13,12 +13,18 @@ const movieSchema = new Schema(
     createdBy: { type: Schema.Types.ObjectId, ref: 'User', required: true },
     // Server-owned aggregates, recalculated from the reviews collection (see reviews.service).
     reviewCount: { type: Number, default: 0 },
-    averageRating: { type: Number, default: 0 },
+    averageRating: { type: Number, default: null }, // null = no reviews yet (not the same as a low rating)
   },
   { timestamps: true, toJSON: toJSONOptions },
 );
 
-movieSchema.index({ title: 1, releaseYear: 1 }, { unique: true });
+// Case-insensitive: 'The Matrix' (1999) and 'the matrix' (1999) are the same movie.
+movieSchema.index(
+  { title: 1, releaseYear: 1 },
+  { name: 'title_year_ci_unique', unique: true, collation: { locale: 'en', strength: 2 } },
+);
+movieSchema.index({ genres: 1 });
+movieSchema.index({ releaseYear: 1 });
 movieSchema.index({ averageRating: -1 });
 // V2 readiness: lets a future AI job find movies changed since it last ran.
 movieSchema.index({ updatedAt: -1 });
@@ -37,7 +43,8 @@ export interface MovieDTO {
   description: string;
   createdBy: string;
   reviewCount: number;
-  averageRating: number;
+  /** null until the movie has at least one review */
+  averageRating: number | null;
   createdAt: Date;
   updatedAt: Date;
 }

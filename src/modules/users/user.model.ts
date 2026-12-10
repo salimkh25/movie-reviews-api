@@ -25,8 +25,8 @@ export interface PublicUser {
   username: string;
   email: string;
   role: 'user' | 'admin';
-  createdAt: string;
-  updatedAt: string;
+  createdAt: Date;
+  updatedAt: Date;
 }
 
 export function toPublicUser(doc: UserDoc): PublicUser {

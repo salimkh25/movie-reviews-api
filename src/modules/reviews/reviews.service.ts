@@ -11,13 +11,15 @@ import type { CreateReviewInput, UpdateReviewInput } from './reviews.schemas';
 const AUTHOR_FIELDS = 'username';
 
 /** Recomputes a movie's reviewCount/averageRating from its stored reviews (never incremented by hand). */
-export async function recalculateMovieRating(movieId: string): Promise<{ reviewCount: number; averageRating: number }> {
+export async function recalculateMovieRating(
+  movieId: string,
+): Promise<{ reviewCount: number; averageRating: number | null }> {
   const [agg] = await Review.aggregate<{ count: number; avg: number }>([
     { $match: { movie: new Types.ObjectId(movieId) } },
     { $group: { _id: null, count: { $sum: 1 }, avg: { $avg: '$rating' } } },
   ]);
   const reviewCount = agg?.count ?? 0;
-  const averageRating = agg ? Math.round(agg.avg * 10) / 10 : 0;
+  const averageRating = agg ? Math.round(agg.avg * 10) / 10 : null;
   await Movie.updateOne({ _id: movieId }, { reviewCount, averageRating });
   return { reviewCount, averageRating };
 }
@@ -74,7 +76,7 @@ export async function updateReview(id: string, patch: UpdateReviewInput, actor: 
   if (String(doc.user) !== actor.id) throw forbidden('Only the author can edit this review');
   doc.set(patch);
   await doc.save();
-  await recalculateMovieRating(String(doc.movie));
+  if (patch.rating !== undefined) await recalculateMovieRating(String(doc.movie));
   return present(doc);
 }
 

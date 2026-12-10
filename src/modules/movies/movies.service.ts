@@ -1,4 +1,4 @@
-import type { FilterQuery, SortOrder } from 'mongoose';
+import type { FilterQuery } from 'mongoose';
 import type { AuthUser } from '../../types/express';
 import { forbidden, notFound } from '../../utils/AppError';
 import { canModify } from '../../utils/permissions';
@@ -52,6 +52,12 @@ export function buildMovieFilter(q: MovieQuery): FilterQuery<MovieFields> {
   if (q.actor) filter.actors = contains(q.actor);
   if (q.genre) filter.genres = q.genre;
   if (q.year !== undefined) filter.releaseYear = q.year;
+  else if (q.yearFrom !== undefined || q.yearTo !== undefined) {
+    filter.releaseYear = {
+      ...(q.yearFrom !== undefined && { $gte: q.yearFrom }),
+      ...(q.yearTo !== undefined && { $lte: q.yearTo }),
+    };
+  }
   if (q.minRating !== undefined) filter.averageRating = { $gte: q.minRating };
   return filter;
 }
@@ -59,13 +65,25 @@ export function buildMovieFilter(q: MovieQuery): FilterQuery<MovieFields> {
 export async function listMovies(q: MovieQuery): Promise<Paginated<MovieDTO>> {
   const filter = buildMovieFilter(q);
   const field = q.sort.replace(/^-/, '');
-  const direction: SortOrder = q.sort.startsWith('-') ? -1 : 1;
+  const direction: 1 | -1 = q.sort.startsWith('-') ? -1 : 1;
+  // Movies without reviews have no rating; keep them after rated ones in both sort directions.
+  const sort: Record<string, 1 | -1> =
+    field === 'averageRating' ? { unrated: 1, averageRating: direction, _id: 1 } : { [field]: direction, _id: 1 };
   const [docs, total] = await Promise.all([
-    Movie.find(filter)
-      .sort({ [field]: direction, _id: 1 }) // _id tie-breaker keeps pages stable
-      .skip((q.page - 1) * q.limit)
-      .limit(q.limit),
+    Movie.aggregate([
+      { $match: filter },
+      { $addFields: { unrated: { $cond: [{ $gt: ['$reviewCount', 0] }, 0, 1] } } },
+      { $sort: sort }, // _id tie-breaker keeps pages stable
+      { $skip: (q.page - 1) * q.limit },
+      { $limit: q.limit },
+      { $project: { unrated: 0 } },
+    ]),
     Movie.countDocuments(filter),
   ]);
-  return toPaginated(docs.map(toMovieDTO), total, q.page, q.limit);
+  return toPaginated(
+    docs.map((d) => toMovieDTO(Movie.hydrate(d))),
+    total,
+    q.page,
+    q.limit,
+  );
 }

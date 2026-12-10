@@ -24,7 +24,8 @@ export const Review = model('Review', reviewSchema);
 export interface ReviewDTO {
   id: string;
   movie: string;
-  user: { id: string; username: string };
+  /** id is null if the author's account no longer exists */
+  user: { id: string | null; username: string };
   rating: number;
   text: string;
   createdAt: Date;
@@ -33,14 +34,12 @@ export interface ReviewDTO {
 
 /** Expects `user` to be populated with `username`. */
 export function toReviewDTO(doc: ReviewDoc): ReviewDTO {
-  const user = doc.user as unknown as { _id: Types.ObjectId; username: string } | Types.ObjectId;
-  const populated = user && typeof user === 'object' && 'username' in user;
+  // populate() leaves null when the author no longer exists.
+  const user = doc.user as unknown as { _id: Types.ObjectId; username: string } | null;
   return {
     id: doc.id,
     movie: String(doc.movie),
-    user: populated
-      ? { id: String(user._id), username: user.username }
-      : { id: String(user), username: '[deleted]' },
+    user: user ? { id: String(user._id), username: user.username } : { id: null, username: '[deleted]' },
     rating: doc.rating,
     text: doc.text,
     createdAt: doc.createdAt,

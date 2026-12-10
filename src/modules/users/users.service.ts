@@ -31,11 +31,13 @@ export async function deleteUser(actor: AuthUser, targetId: string): Promise<voi
   if (actor.id === targetId) throw badRequest('Admins cannot delete themselves');
   if (!(await User.exists({ _id: targetId }))) throw notFound('User not found');
 
+  // Delete the account first: its tokens stop working at once, so it can't post new reviews while
+  // the cleanup runs, and a failed cleanup never leaves a live account with its reviews wiped.
   // A review is personal, so it goes with its author; movies are shared catalog content and stay.
+  await User.deleteOne({ _id: targetId });
   const movieIds = await Review.distinct('movie', { user: targetId });
   await Review.deleteMany({ user: targetId });
   await Promise.all(movieIds.map((id) => recalculateMovieRating(String(id))));
-  await User.deleteOne({ _id: targetId });
 }
 
 /**

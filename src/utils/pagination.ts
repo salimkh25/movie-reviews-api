@@ -1,8 +1,16 @@
-import { z } from 'zod';
+import { z, type ZodTypeAny } from 'zod';
+
+/**
+ * Wraps a coercing number schema for query strings: a blank value ("?minRating=") is rejected
+ * instead of silently becoming 0 (Number('') === 0).
+ */
+export function fromQuery<T extends ZodTypeAny>(schema: T) {
+  return z.preprocess((v) => (typeof v === 'string' && v.trim() === '' ? Number.NaN : v), schema);
+}
 
 export const paginationSchema = z.object({
-  page: z.coerce.number().int().min(1).default(1),
-  limit: z.coerce.number().int().min(1).max(100).default(20),
+  page: fromQuery(z.coerce.number().int().min(1)).default(1),
+  limit: fromQuery(z.coerce.number().int().min(1).max(100)).default(20),
 });
 
 export type Pagination = z.infer<typeof paginationSchema>;

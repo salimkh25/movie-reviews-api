@@ -19,7 +19,9 @@ function toAppError(err: any): AppError {
     return new AppError(409, 'CONFLICT', `A record with this ${field} already exists`);
   }
   if (err?.type === 'entity.parse.failed') return new AppError(400, 'VALIDATION_ERROR', 'Malformed JSON body');
-  if (err?.type === 'entity.too.large') return new AppError(400, 'VALIDATION_ERROR', 'Request body too large');
+  if (err?.type === 'entity.too.large') return new AppError(413, 'PAYLOAD_TOO_LARGE', 'Request body too large');
+  // Other client errors raised by body parsing (e.g. 415 unsupported encoding) keep their 4xx status.
+  if (err?.expose && err.status >= 400 && err.status < 500) return new AppError(err.status, 'VALIDATION_ERROR', err.message);
   return new AppError(500, 'INTERNAL_ERROR', 'Something went wrong');
 }
 

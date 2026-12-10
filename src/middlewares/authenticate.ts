@@ -10,11 +10,11 @@ import { unauthorized } from '../utils/AppError';
  */
 export async function authenticate(req: Request, _res: Response, next: NextFunction): Promise<void> {
   try {
-    const header = req.headers.authorization ?? '';
-    const [scheme, token] = header.split(' ');
-    if (scheme !== 'Bearer' || !token) throw unauthorized();
+    // Exactly "Bearer <token>"; the scheme is case-insensitive (RFC 9110), nothing may follow the token.
+    const match = /^Bearer +(\S+)$/i.exec((req.headers.authorization ?? '').trim());
+    if (!match) throw unauthorized();
 
-    const { sub } = verifyToken(token);
+    const { sub } = verifyToken(match[1]);
     const user = await User.findById(sub).lean();
     if (!user) throw unauthorized('User no longer exists');
 

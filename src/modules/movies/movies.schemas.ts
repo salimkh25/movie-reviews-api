@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { objectIdParam } from '../../middlewares/validate';
-import { paginationSchema } from '../../utils/pagination';
+import { fromQuery, paginationSchema } from '../../utils/pagination';
 import { GENRES } from './genres';
 
 const MIN_YEAR = 1888; // the first surviving motion picture
@@ -13,8 +13,12 @@ export const createMovieSchema = z
       .number()
       .int()
       .min(MIN_YEAR)
-      .refine((y) => y <= maxYear(), { message: `Must be at most ${maxYear()}` }),
-    genres: z.array(z.enum(GENRES)).min(1).max(5),
+      .refine((y) => y <= maxYear(), () => ({ message: `Must be at most ${maxYear()}` })),
+    genres: z
+      .array(z.enum(GENRES))
+      .min(1)
+      .max(5)
+      .refine((g) => new Set(g).size === g.length, 'Genres must not repeat'),
     director: z.string().trim().min(1).max(100),
     actors: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
     description: z.string().trim().max(2000).default(''),
@@ -32,7 +36,8 @@ export type UpdateMovieInput = z.infer<typeof updateMovieSchema>;
 export const movieIdParams = objectIdParam('id');
 
 export const MOVIE_SORTS = [
-  'title', '-title', 'releaseYear', '-releaseYear', 'averageRating', '-averageRating', 'createdAt', '-createdAt',
+  'title', '-title', 'releaseYear', '-releaseYear', 'averageRating', '-averageRating',
+  'reviewCount', '-reviewCount', 'createdAt', '-createdAt',
 ] as const;
 
 export const movieQuerySchema = paginationSchema
@@ -41,10 +46,16 @@ export const movieQuerySchema = paginationSchema
     genre: z.enum(GENRES).optional(),
     director: z.string().trim().min(1).max(100).optional(),
     actor: z.string().trim().min(1).max(100).optional(),
-    year: z.coerce.number().int().min(MIN_YEAR).max(9999).optional(),
-    minRating: z.coerce.number().min(0).max(10).optional(),
+    year: fromQuery(z.coerce.number().int().min(MIN_YEAR).max(9999)).optional(),
+    yearFrom: fromQuery(z.coerce.number().int().min(MIN_YEAR).max(9999)).optional(),
+    yearTo: fromQuery(z.coerce.number().int().min(MIN_YEAR).max(9999)).optional(),
+    minRating: fromQuery(z.coerce.number().min(0).max(10)).optional(),
     sort: z.enum(MOVIE_SORTS).default('-createdAt'),
   })
-  .strict();
+  .strict()
+  .refine((q) => q.yearFrom === undefined || q.yearTo === undefined || q.yearFrom <= q.yearTo, {
+    message: 'yearFrom must not be after yearTo',
+    path: ['yearFrom'],
+  });
 
 export type MovieQuery = z.infer<typeof movieQuerySchema>;
