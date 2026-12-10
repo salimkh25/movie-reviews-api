@@ -1,3 +1,4 @@
+import jwt from 'jsonwebtoken';
 import request from 'supertest';
 import { createApp } from '../../src/app';
 import { User } from '../../src/modules/users/user.model';
@@ -85,5 +86,37 @@ describe('username uniqueness', () => {
       .post('/api/auth/register')
       .send({ ...body, username: 'ALICE', email: 'impostor@example.com' });
     expect(res.status).toBe(409);
+  });
+});
+
+describe('register validation details', () => {
+  it('rejects a password made only of spaces', async () => {
+    const res = await request(app).post('/api/auth/register').send({ ...body, password: '         ' });
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects a duplicate email with 409', async () => {
+    await request(app).post('/api/auth/register').send(body);
+    const res = await request(app).post('/api/auth/register').send({ ...body, username: 'someone_else' });
+    expect(res.status).toBe(409);
+  });
+
+  it('returns 401 for an unknown email at login', async () => {
+    const res = await request(app).post('/api/auth/login').send({ email: 'nobody@example.com', password: 'password123' });
+    expect(res.status).toBe(401);
+    expect(res.body.error.message).toBe('Invalid email or password');
+  });
+});
+
+describe('token edge cases over HTTP', () => {
+  it('returns 401 (not 400) for a token whose subject is not a user id', async () => {
+    const token = jwt.sign({ sub: 'abc' }, process.env.JWT_SECRET!);
+    expect((await request(app).get('/api/auth/me').set(authHeader(token))).status).toBe(401);
+  });
+
+  it('returns 401 for an expired token', async () => {
+    const { user } = await createUser();
+    const token = jwt.sign({ sub: user.id }, process.env.JWT_SECRET!, { expiresIn: -10 });
+    expect((await request(app).get('/api/auth/me').set(authHeader(token))).status).toBe(401);
   });
 });

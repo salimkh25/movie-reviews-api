@@ -44,3 +44,25 @@ describe('listMovies', () => {
     expect(await titles({ title: '.*' })).toEqual([]);
   });
 });
+
+describe('rating sort with unrated movies', () => {
+  it('puts unrated movies last when sorting by rating ascending', async () => {
+    const page = await listMovies(movieQuerySchema.parse({ sort: 'averageRating' }));
+    expect(page.data.map((m) => m.title)).toEqual(['Matrix Reloaded', 'The Matrix', 'Inception', 'Heat']);
+  });
+
+  it('puts unrated movies last when sorting by rating descending', async () => {
+    const page = await listMovies(movieQuerySchema.parse({ sort: '-averageRating', limit: '2', page: '2' }));
+    expect(page.data.map((m) => m.title)).toEqual(['Matrix Reloaded', 'Heat']);
+    expect(page.total).toBe(4);
+  });
+
+  it('sorts by review count', async () => {
+    const page = await listMovies(movieQuerySchema.parse({ sort: '-reviewCount' }));
+    expect(page.data.map((m) => m.title)).toEqual(['Matrix Reloaded', 'The Matrix', 'Inception', 'Heat']);
+  });
+
+  it('filters by a year range', async () => {
+    expect(await titles({ yearFrom: '1995', yearTo: '2000' })).toEqual(['Heat', 'The Matrix']);
+  });
+});

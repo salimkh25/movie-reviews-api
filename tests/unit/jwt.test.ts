@@ -28,3 +28,7 @@ describe('JWT helpers', () => {
     expect401(() => verifyToken('garbage'));
   });
 });
+
+it('rejects a token whose subject is not a valid user id', () => {
+  expect401(() => verifyToken(jwt.sign({ sub: 'not-an-object-id' }, process.env.JWT_SECRET!)));
+});

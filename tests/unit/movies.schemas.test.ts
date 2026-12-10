@@ -1,4 +1,4 @@
-import { createMovieSchema, updateMovieSchema } from '../../src/modules/movies/movies.schemas';
+import { createMovieSchema, movieQuerySchema, updateMovieSchema } from '../../src/modules/movies/movies.schemas';
 
 const valid = {
   title: '  The Matrix  ',
@@ -36,5 +36,41 @@ describe('movie schemas', () => {
   it('requires at least one field on update', () => {
     expect(updateMovieSchema.safeParse({}).success).toBe(false);
     expect(updateMovieSchema.safeParse({ title: 'New' }).success).toBe(true);
+  });
+});
+
+describe('movie query schema', () => {
+  it.each([['minRating', ''], ['minRating', ' '], ['year', ''], ['page', ''], ['yearFrom', 'abc']])(
+    'rejects %s=%p instead of treating it as 0',
+    (key, value) => {
+      expect(movieQuerySchema.safeParse({ [key]: value }).success).toBe(false);
+    },
+  );
+
+  it('accepts a year range and rejects an inverted one', () => {
+    expect(movieQuerySchema.parse({ yearFrom: '1990', yearTo: '2000' })).toMatchObject({ yearFrom: 1990, yearTo: 2000 });
+    expect(movieQuerySchema.safeParse({ yearFrom: '2001', yearTo: '2000' }).success).toBe(false);
+  });
+
+  it('allows sorting by review count', () => {
+    expect(movieQuerySchema.parse({ sort: '-reviewCount' }).sort).toBe('-reviewCount');
+  });
+});
+
+describe('movie schema details', () => {
+  it('rejects duplicate genres', () => {
+    expect(createMovieSchema.safeParse({ ...valid, genres: ['Action', 'Action'] }).success).toBe(false);
+  });
+
+  it('reports the current maximum year in the error message, not the one from startup', () => {
+    jest.useFakeTimers().setSystemTime(new Date('2040-06-01'));
+    try {
+      const result = createMovieSchema.safeParse({ ...valid, releaseYear: 2046 });
+      expect(result.success).toBe(false);
+      expect(JSON.stringify(result.error!.issues)).toContain('2045');
+      expect(createMovieSchema.safeParse({ ...valid, releaseYear: 2045 }).success).toBe(true);
+    } finally {
+      jest.useRealTimers();
+    }
   });
 });

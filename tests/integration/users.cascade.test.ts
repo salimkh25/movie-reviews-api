@@ -3,6 +3,7 @@ import { createApp } from '../../src/app';
 import { getMovieById } from '../../src/modules/movies/movies.service';
 import { Review } from '../../src/modules/reviews/review.model';
 import { deleteUser } from '../../src/modules/users/users.service';
+import { User } from '../../src/modules/users/user.model';
 import { useTestDb } from '../helpers/db';
 import { authHeader, createUser, seedMovie, seedReview } from '../helpers/factories';
 
@@ -25,4 +26,15 @@ describe('deleting a user', () => {
     expect(await Review.countDocuments({ user: a.user.id })).toBe(0);
     expect((await request(createApp()).get('/api/auth/me').set(authHeader(a.token))).status).toBe(401);
   });
+});
+
+it('deletes the account before cleaning up reviews, so a failed cleanup never leaves a live account with its reviews wiped', async () => {
+  const admin = await createUser({ role: 'admin' });
+  const target = await createUser();
+  const movie = await seedMovie(target.actor);
+  await seedReview(movie.id, target.actor, 6);
+  const spy = jest.spyOn(Review, 'deleteMany').mockRejectedValueOnce(new Error('db down'));
+  await expect(deleteUser(admin.actor, target.user.id)).rejects.toThrow('db down');
+  spy.mockRestore();
+  expect(await User.findById(target.user.id)).toBeNull();
 });

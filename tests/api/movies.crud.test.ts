@@ -18,7 +18,7 @@ describe('POST /api/movies', () => {
     const { token, user } = await createUser();
     const res = await request(app).post('/api/movies').set(authHeader(token)).send(movieInput({ title: 'Heat' }));
     expect(res.status).toBe(201);
-    expect(res.body).toMatchObject({ title: 'Heat', createdBy: user.id, reviewCount: 0, averageRating: 0 });
+    expect(res.body).toMatchObject({ title: 'Heat', createdBy: user.id, reviewCount: 0, averageRating: null });
   });
 
   it('rejects server-owned fields in the body', async () => {
@@ -53,7 +53,7 @@ describe('GET /api/movies/:id', () => {
     const movie = await seedMovie(actor);
     const res = await request(app).get(`/api/movies/${movie.id}`);
     expect(res.status).toBe(200);
-    expect(res.body).toMatchObject({ id: movie.id, title: movie.title, reviewCount: 0, averageRating: 0 });
+    expect(res.body).toMatchObject({ id: movie.id, title: movie.title, reviewCount: 0, averageRating: null });
   });
 
   it('returns 400 INVALID_ID for a malformed id', async () => {
@@ -103,5 +103,14 @@ describe('DELETE /api/movies/:id', () => {
     const movie = await seedMovie(owner.actor);
     expect((await request(app).delete(`/api/movies/${movie.id}`).set(authHeader(admin.token))).status).toBe(204);
     expect((await request(app).get(`/api/movies/${movie.id}`)).status).toBe(404);
+  });
+});
+
+describe('request body limits', () => {
+  it('returns 413 for an oversized body', async () => {
+    const { token } = await createUser();
+    const res = await request(app).post('/api/movies').set(authHeader(token)).send({ title: 'x'.repeat(200_000) });
+    expect(res.status).toBe(413);
+    expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
   });
 });

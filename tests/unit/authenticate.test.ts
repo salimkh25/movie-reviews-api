@@ -31,6 +31,18 @@ describe('authenticate middleware', () => {
     expect(next.mock.calls[0][0]).toMatchObject({ status: 401 });
   });
 
+  it('accepts the Bearer scheme case-insensitively', async () => {
+    stubFindById({ _id: new Types.ObjectId(id), role: 'user', username: 'alice', tokenVersion: 0 });
+    const { next } = await run(`bearer ${signToken(id)}`);
+    expect(next).toHaveBeenCalledWith();
+  });
+
+  it('rejects trailing garbage after the token', async () => {
+    stubFindById({ _id: new Types.ObjectId(id), role: 'user', username: 'alice', tokenVersion: 0 });
+    const { next } = await run(`Bearer ${signToken(id)} junk`);
+    expect(next.mock.calls[0][0]).toMatchObject({ status: 401 });
+  });
+
   it('rejects a valid token whose user no longer exists', async () => {
     stubFindById(null);
     const { next } = await run(`Bearer ${signToken(id)}`);

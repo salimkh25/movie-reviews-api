@@ -2,6 +2,7 @@ import { Types } from 'mongoose';
 import { Movie } from '../../src/modules/movies/movie.model';
 import { deleteMovie, getMovieById } from '../../src/modules/movies/movies.service';
 import { Review } from '../../src/modules/reviews/review.model';
+import { User } from '../../src/modules/users/user.model';
 import {
   createReview,
   deleteReview,
@@ -42,7 +43,7 @@ describe('review rating aggregates', () => {
     const movie = await seedMovie(actor);
     const review = await seedReview(movie.id, actor, 7);
     await deleteReview(review.id, actor);
-    expect(await stats(movie.id)).toEqual({ reviewCount: 0, averageRating: 0 });
+    expect(await stats(movie.id)).toEqual({ reviewCount: 0, averageRating: null });
   });
 });
 
@@ -114,4 +115,24 @@ it('stores rating aggregates on the movie document itself', async () => {
   await createReview(movie.id, { rating: 4, text: 'meh' }, actor);
   const raw = await Movie.findById(movie.id).lean();
   expect(raw).toMatchObject({ reviewCount: 1, averageRating: 4 });
+});
+
+describe('review edge cases', () => {
+  it('shows an author whose account vanished as a null id, not the string "null"', async () => {
+    const { actor, user } = await createUser();
+    const movie = await seedMovie(actor);
+    const review = await seedReview(movie.id, actor, 5);
+    await User.deleteOne({ _id: user.id }); // bypasses the cascade on purpose
+    expect((await getReviewById(review.id)).user).toEqual({ id: null, username: '[deleted]' });
+  });
+
+  it('does not recalculate the movie rating when only the text changes', async () => {
+    const { actor } = await createUser();
+    const movie = await seedMovie(actor);
+    const review = await seedReview(movie.id, actor, 5);
+    const aggregate = jest.spyOn(Review, 'aggregate');
+    await updateReview(review.id, { text: 'Changed my wording.' }, actor);
+    expect(aggregate).not.toHaveBeenCalled();
+    aggregate.mockRestore();
+  });
 });

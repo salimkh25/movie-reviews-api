@@ -11,7 +11,7 @@ describe('movies service', () => {
   it('records the creator and starts with no reviews', async () => {
     const { actor } = await createUser();
     const movie = await createMovie(movieInput(), actor);
-    expect(movie).toMatchObject({ createdBy: actor.id, reviewCount: 0, averageRating: 0 });
+    expect(movie).toMatchObject({ createdBy: actor.id, reviewCount: 0, averageRating: null });
   });
 
   it('rejects a duplicate title + year with 409', async () => {
@@ -49,4 +49,10 @@ describe('movies service', () => {
     const movie = await seedMovie(owner.actor);
     await expect(deleteMovie(movie.id, other.actor)).rejects.toMatchObject({ status: 403 });
   });
+});
+
+it('treats titles case-insensitively when checking for duplicates', async () => {
+  const { actor } = await createUser();
+  await createMovie(movieInput({ title: 'The Matrix', releaseYear: 1999 }), actor);
+  await expect(createMovie(movieInput({ title: 'the matrix', releaseYear: 1999 }), actor)).rejects.toMatchObject({ code: 11000 });
 });

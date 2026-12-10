@@ -104,7 +104,7 @@ describe('/api/reviews/:id', () => {
     const admin = await createUser({ role: 'admin' });
     const r = await seedReview(movie.id, owner.actor, 6);
     expect((await request(app).delete(`/api/reviews/${r.id}`).set(authHeader(admin.token))).status).toBe(204);
-    expect((await request(app).get(`/api/movies/${movie.id}`)).body).toMatchObject({ reviewCount: 0, averageRating: 0 });
+    expect((await request(app).get(`/api/movies/${movie.id}`)).body).toMatchObject({ reviewCount: 0, averageRating: null });
   });
 
   it('returns 400 INVALID_ID for a malformed review id', async () => {

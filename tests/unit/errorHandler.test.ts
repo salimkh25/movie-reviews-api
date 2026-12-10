@@ -45,6 +45,17 @@ describe('errorHandler', () => {
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 
+  it('maps an oversized body to 413 PAYLOAD_TOO_LARGE', () => {
+    const res = run(Object.assign(new Error('too large'), { type: 'entity.too.large', status: 413 }));
+    expect(res.statusCode).toBe(413);
+    expect(res.body.error.code).toBe('PAYLOAD_TOO_LARGE');
+  });
+
+  it('keeps other client errors from body parsing as 4xx instead of 500', () => {
+    const res = run(Object.assign(new Error('unsupported content encoding "br2"'), { status: 415, expose: true, type: 'encoding.unsupported' }));
+    expect(res.statusCode).toBe(415);
+  });
+
   it('hides internal error details behind 500 INTERNAL_ERROR', () => {
     const res = run(new Error('boom'));
     expect(res.statusCode).toBe(500);
