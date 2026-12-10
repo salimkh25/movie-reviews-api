@@ -4,6 +4,8 @@ import type { AuthUser, Role } from '../../src/types/express';
 import { createMovie } from '../../src/modules/movies/movies.service';
 import type { CreateMovieInput } from '../../src/modules/movies/movies.schemas';
 import type { MovieDTO } from '../../src/modules/movies/movie.model';
+import { createReview } from '../../src/modules/reviews/reviews.service';
+import type { ReviewDTO } from '../../src/modules/reviews/review.model';
 
 let counter = 0;
 
@@ -54,4 +56,8 @@ export function movieInput(overrides: Partial<CreateMovieInput> = {}): CreateMov
 /** Named seed* so it never collides with the service function createMovie. */
 export function seedMovie(owner: AuthUser, overrides: Partial<CreateMovieInput> = {}): Promise<MovieDTO> {
   return createMovie(movieInput(overrides), owner);
+}
+
+export function seedReview(movieId: string, actor: AuthUser, rating: number, text = 'Worth watching.'): Promise<ReviewDTO> {
+  return createReview(movieId, { rating, text }, actor);
 }

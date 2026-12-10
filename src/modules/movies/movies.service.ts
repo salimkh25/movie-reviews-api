@@ -4,6 +4,7 @@ import { forbidden, notFound } from '../../utils/AppError';
 import { canModify } from '../../utils/permissions';
 import { escapeRegex } from '../../utils/escapeRegex';
 import { toPaginated, type Paginated } from '../../utils/pagination';
+import { deleteReviewsByMovie } from '../reviews/reviews.service';
 import { Movie, toMovieDTO, type MovieDoc, type MovieDTO, type MovieFields } from './movie.model';
 import { createMovieSchema, type CreateMovieInput, type MovieQuery, type UpdateMovieInput } from './movies.schemas';
 
@@ -35,6 +36,7 @@ export async function deleteMovie(id: string, actor: AuthUser): Promise<void> {
   const doc = await findMovieOr404(id);
   if (!canModify(actor, doc.createdBy)) throw forbidden('Only the creator or an admin can delete this movie');
   await doc.deleteOne();
+  await deleteReviewsByMovie(id);
 }
 
 const contains = (value: string) => ({ $regex: escapeRegex(value), $options: 'i' });
