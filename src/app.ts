@@ -1,6 +1,8 @@
 import express from 'express';
 import helmet from 'helmet';
 import cors from 'cors';
+import { notFound } from './middlewares/notFound';
+import { errorHandler } from './middlewares/errorHandler';
 
 export function createApp(): express.Express {
   const app = express();
@@ -12,6 +14,9 @@ export function createApp(): express.Express {
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok' });
   });
+
+  app.use(notFound);
+  app.use(errorHandler);
 
   return app;
 }
