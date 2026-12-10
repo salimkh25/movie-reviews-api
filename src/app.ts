@@ -3,6 +3,7 @@ import helmet from 'helmet';
 import cors from 'cors';
 import { authRouter } from './modules/auth/auth.routes';
 import { usersRouter } from './modules/users/users.routes';
+import { movieRouter } from './modules/movies/movies.routes';
 import { notFound } from './middlewares/notFound';
 import { errorHandler } from './middlewares/errorHandler';
 
@@ -19,6 +20,7 @@ export function createApp(): express.Express {
 
   app.use('/api/auth', authRouter);
   app.use('/api/users', usersRouter);
+  app.use('/api/movies', movieRouter);
 
   app.use(notFound);
   app.use(errorHandler);

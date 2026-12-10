@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { objectIdParam } from '../../middlewares/validate';
 import { GENRES } from './genres';
 
 const MIN_YEAR = 1888; // the first surviving motion picture
@@ -26,3 +27,5 @@ export const updateMovieSchema = createMovieSchema
 
 export type CreateMovieInput = z.input<typeof createMovieSchema>;
 export type UpdateMovieInput = z.infer<typeof updateMovieSchema>;
+
+export const movieIdParams = objectIdParam('id');
