@@ -41,6 +41,15 @@ describe('PATCH /api/auth/me/password', () => {
       .send({ currentPassword: password, newPassword: 'short' });
     expect(res.status).toBe(400);
   });
+
+  it('rejects a new password longer than 72 bytes, so its end is never silently ignored by bcrypt', async () => {
+    const { token, password } = await createUser();
+    const res = await request(app)
+      .patch('/api/auth/me/password')
+      .set(authHeader(token))
+      .send({ currentPassword: password, newPassword: 'א'.repeat(36) + 'XYZ' });
+    expect(res.status).toBe(400);
+  });
 });
 
 describe('POST /api/auth/logout', () => {
@@ -190,5 +199,12 @@ describe('own profile', () => {
     expect(res.status).toBe(200);
     expect(res.body.total).toBe(2);
     expect(res.body.data.map((r: any) => r.text)).toEqual(['second', 'first']);
+  });
+
+  it('rejects unknown query parameters on my reviews, like every other list', async () => {
+    const { token } = await createUser();
+    const res = await request(app).get('/api/auth/me/reviews?foo=1').set(authHeader(token));
+    expect(res.status).toBe(400);
+    expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 });
