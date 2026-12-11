@@ -26,7 +26,7 @@ export async function getUserById(id: string): Promise<PublicUser> {
 
 export async function updateUserRole(actor: AuthUser, targetId: string, role: Role): Promise<PublicUser> {
   if (actor.id === targetId) throw badRequest('Admins cannot change their own role');
-  const doc = await User.findByIdAndUpdate(targetId, { role }, { new: true });
+  const doc = await User.findByIdAndUpdate(targetId, { role }, { new: true, runValidators: true });
   if (!doc) throw notFound('User not found');
   return toPublicUser(doc);
 }
@@ -70,7 +70,8 @@ export async function ensureAdmin(input: {
     );
   }
   if (existing) {
-    existing.set({ role: 'admin', passwordHash });
+    // New password AND new tokenVersion: whoever registered this email before can't keep using their tokens.
+    existing.set({ role: 'admin', passwordHash, tokenVersion: existing.tokenVersion + 1 });
     await existing.save();
     return 'promoted';
   }

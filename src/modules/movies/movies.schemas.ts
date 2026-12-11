@@ -64,9 +64,14 @@ export const movieQuerySchema = paginationSchema
     sort: z.enum(MOVIE_SORTS).default('-createdAt'),
   })
   .strict()
+  .refine((q) => q.year === undefined || (q.yearFrom === undefined && q.yearTo === undefined), {
+    message: 'Use either year or yearFrom/yearTo, not both',
+    path: ['year'],
+  })
   .refine((q) => q.yearFrom === undefined || q.yearTo === undefined || q.yearFrom <= q.yearTo, {
     message: 'yearFrom must not be after yearTo',
     path: ['yearFrom'],
   });
 
 export type MovieQuery = z.infer<typeof movieQuerySchema>;
+export type MovieSort = (typeof MOVIE_SORTS)[number];

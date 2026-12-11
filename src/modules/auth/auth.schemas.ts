@@ -35,3 +35,11 @@ export const changePasswordSchema = z.object({ currentPassword: z.string().min(1
 export const deleteAccountSchema = z.object({ password: z.string().min(1).max(72) }).strict();
 
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
+
+export const updateProfileSchema = registerSchema
+  .pick({ username: true, email: true })
+  .partial()
+  .strict()
+  .refine((v) => Object.keys(v).length > 0, { message: 'Provide username and/or email' });
+
+export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

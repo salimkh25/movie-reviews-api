@@ -4,7 +4,7 @@ import { removeUserAndReviews } from '../users/users.service';
 import { User, toPublicUser, type PublicUser } from '../users/user.model';
 import { hashPassword, verifyPassword } from './password';
 import { signToken } from './jwt';
-import type { ChangePasswordInput, LoginInput, RegisterInput } from './auth.schemas';
+import type { ChangePasswordInput, LoginInput, RegisterInput, UpdateProfileInput } from './auth.schemas';
 
 export interface AuthResult {
   user: PublicUser;
@@ -21,15 +21,15 @@ export async function register(input: RegisterInput): Promise<AuthResult> {
   return { user: toPublicUser(doc), token: signToken(doc.id, doc.tokenVersion) };
 }
 
-// Compared against when the email is unknown, so both failure paths take the same bcrypt time.
-let dummyHash: Promise<string> | undefined;
-const getDummyHash = () => (dummyHash ??= hashPassword('not-a-real-password'));
+// A real cost-10 bcrypt hash (of a throwaway string), compared against when the email is unknown,
+// so both failure paths do the same bcrypt work from the very first request.
+const DUMMY_HASH = '$2b$10$7HXp/gTx.vgnhygHLuZ7EOv0/gtrbUjBeA8GqEg11bwWFaQTrVu06';
 
 export async function login(input: LoginInput): Promise<AuthResult> {
   const doc = await User.findOne({ email: input.email.toLowerCase() }).select('+passwordHash');
   // Same error (and same bcrypt work) for an unknown email and a wrong password,
   // so neither the message nor the timing reveals which emails are registered.
-  const valid = await verifyPassword(input.password, doc?.passwordHash ?? (await getDummyHash()));
+  const valid = await verifyPassword(input.password, doc?.passwordHash ?? DUMMY_HASH);
   if (!doc || !valid) throw unauthorized('Invalid email or password');
   return { user: toPublicUser(doc), token: signToken(doc.id, doc.tokenVersion) };
 }
@@ -51,10 +51,14 @@ export async function changePassword(userId: string, input: ChangePasswordInput)
   const doc = await findWithPassword(userId);
   if (!(await verifyPassword(input.currentPassword, doc.passwordHash)))
     throw unauthorized('Current password is incorrect');
-  doc.passwordHash = await hashPassword(input.newPassword);
-  doc.tokenVersion += 1;
-  await doc.save();
-  return { user: toPublicUser(doc), token: signToken(doc.id, doc.tokenVersion) };
+  // $inc is atomic, so a concurrent logout or password change can't be lost.
+  const updated = await User.findByIdAndUpdate(
+    userId,
+    { $set: { passwordHash: await hashPassword(input.newPassword) }, $inc: { tokenVersion: 1 } },
+    { new: true },
+  );
+  if (!updated) throw unauthorized('User no longer exists');
+  return { user: toPublicUser(updated), token: signToken(updated.id, updated.tokenVersion) };
 }
 
 /** Logs the user out everywhere by revoking all of their current tokens. */
@@ -68,4 +72,11 @@ export async function deleteOwnAccount(actor: AuthUser, password: string): Promi
   const doc = await findWithPassword(actor.id);
   if (!(await verifyPassword(password, doc.passwordHash))) throw unauthorized('Password is incorrect');
   await removeUserAndReviews(actor.id);
+}
+
+/** Updates the caller's username and/or email. A taken username or email returns 409 (unique indexes). */
+export async function updateProfile(userId: string, input: UpdateProfileInput): Promise<PublicUser> {
+  const doc = await User.findByIdAndUpdate(userId, { $set: input }, { new: true, runValidators: true });
+  if (!doc) throw unauthorized('User no longer exists');
+  return toPublicUser(doc);
 }

@@ -36,7 +36,8 @@ it('builds an inclusive year range', () => {
 describe('buildMovieSortStages', () => {
   it('sorts plain fields directly so MongoDB can use an index', () => {
     expect(buildMovieSortStages('releaseYear')).toEqual([{ $sort: { releaseYear: 1, _id: 1 } }]);
-    expect(buildMovieSortStages('-createdAt')).toEqual([{ $sort: { createdAt: -1, _id: 1 } }]);
+    expect(buildMovieSortStages('-createdAt')).toEqual([{ $sort: { createdAt: -1, _id: -1 } }]);
+    expect(buildMovieSortStages('-title')).toEqual([{ $sort: { title: -1, releaseYear: -1 } }]);
   });
 
   it('adds the "unrated last" helper field only when sorting by rating', () => {

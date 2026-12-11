@@ -1,7 +1,14 @@
 import { Router, type RequestHandler } from 'express';
 import { validate } from '../../middlewares/validate';
 import { authenticate } from '../../middlewares/authenticate';
-import { changePasswordSchema, deleteAccountSchema, loginSchema, registerSchema } from './auth.schemas';
+import { paginationSchema } from '../../utils/pagination';
+import {
+  changePasswordSchema,
+  deleteAccountSchema,
+  loginSchema,
+  registerSchema,
+  updateProfileSchema,
+} from './auth.schemas';
 import * as controller from './auth.controller';
 
 /**
@@ -109,8 +116,22 @@ export function buildAuthRouter(authLimiter: RequestHandler): Router {
   authRouter.post('/register', authLimiter, validate({ body: registerSchema }), controller.register);
   authRouter.post('/login', authLimiter, validate({ body: loginSchema }), controller.login);
   authRouter.get('/me', authenticate, controller.me);
-  authRouter.delete('/me', authenticate, validate({ body: deleteAccountSchema }), controller.deleteAccount);
-  authRouter.patch('/me/password', authenticate, validate({ body: changePasswordSchema }), controller.changePassword);
+  authRouter.patch('/me', authenticate, validate({ body: updateProfileSchema }), controller.updateProfile);
+  authRouter.get('/me/reviews', authenticate, validate({ query: paginationSchema }), controller.myReviews);
+  authRouter.delete(
+    '/me',
+    authenticate,
+    authLimiter,
+    validate({ body: deleteAccountSchema }),
+    controller.deleteAccount,
+  );
+  authRouter.patch(
+    '/me/password',
+    authenticate,
+    authLimiter,
+    validate({ body: changePasswordSchema }),
+    controller.changePassword,
+  );
   authRouter.post('/logout', authenticate, controller.logout);
   return authRouter;
 }

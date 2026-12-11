@@ -1,3 +1,4 @@
+import { env } from '../config/env';
 import type { ErrorRequestHandler } from 'express';
 import mongoose from 'mongoose';
 import { ZodError } from 'zod';
@@ -41,7 +42,7 @@ function toAppError(err: unknown): AppError {
 
 export const errorHandler: ErrorRequestHandler = (err, _req, res, _next) => {
   const appErr = toAppError(err);
-  if (appErr.status === 500 && process.env.NODE_ENV !== 'test') console.error(err);
+  if (appErr.status === 500 && env.NODE_ENV !== 'test') console.error(err);
   const body: { code: string; message: string; details?: unknown } = { code: appErr.code, message: appErr.message };
   if (appErr.details !== undefined) body.details = appErr.details;
   res.status(appErr.status).json({ error: body });

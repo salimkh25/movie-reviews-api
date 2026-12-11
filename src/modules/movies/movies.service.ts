@@ -1,4 +1,4 @@
-import type { FilterQuery } from 'mongoose';
+import type { FilterQuery, PipelineStage } from 'mongoose';
 import type { AuthUser } from '../../types/express';
 import { forbidden, notFound } from '../../utils/AppError';
 import { canModify } from '../../utils/permissions';
@@ -6,7 +6,7 @@ import { escapeRegex } from '../../utils/escapeRegex';
 import { toPaginated, type Paginated } from '../../utils/pagination';
 import { deleteReviewsByMovie } from '../reviews/reviews.service';
 import { Movie, toMovieDTO, type MovieDoc, type MovieDTO, type MovieFields } from './movie.model';
-import type { CreateMovieInput, MovieQuery, UpdateMovieInput } from './movies.schemas';
+import type { CreateMovieInput, MovieQuery, MovieSort, UpdateMovieInput } from './movies.schemas';
 
 async function findMovieOr404(id: string): Promise<MovieDoc> {
   const doc = await Movie.findById(id);
@@ -51,7 +51,7 @@ export function buildMovieFilter(q: MovieQuery): FilterQuery<MovieFields> {
   if (q.actor) filter.actors = contains(q.actor);
   if (q.genre) filter.genres = q.genre;
   if (q.year !== undefined) filter.releaseYear = q.year;
-  else if (q.yearFrom !== undefined || q.yearTo !== undefined) {
+  if (q.yearFrom !== undefined || q.yearTo !== undefined) {
     filter.releaseYear = {
       ...(q.yearFrom !== undefined && { $gte: q.yearFrom }),
       ...(q.yearTo !== undefined && { $lte: q.yearTo }),
@@ -61,24 +61,38 @@ export function buildMovieFilter(q: MovieQuery): FilterQuery<MovieFields> {
   return filter;
 }
 
+/**
+ * The $sort part of the movie list pipeline. Plain fields are sorted directly, so MongoDB can use their
+ * index. Only the rating sort needs a helper field, to keep movies without reviews last in both directions.
+ * Every sort ends in a unique key, which keeps pages stable.
+ */
+export function buildMovieSortStages(sort: MovieSort): PipelineStage[] {
+  const field = sort.replace(/^-/, '');
+  const direction: 1 | -1 = sort.startsWith('-') ? -1 : 1;
+  // title + releaseYear is unique, so it needs no tie-breaker and matches the unique title index.
+  if (field === 'title') return [{ $sort: { title: direction, releaseYear: direction } }];
+  // The tie-breaker follows the sort direction, so one { field: 1, _id: 1 } index serves both directions.
+  if (field !== 'averageRating') return [{ $sort: { [field]: direction, _id: direction } }];
+  return [
+    { $addFields: { unrated: { $cond: [{ $gt: ['$reviewCount', 0] }, 0, 1] } } },
+    { $sort: { unrated: 1, averageRating: direction, _id: 1 } },
+  ];
+}
+
+// Same collation as the unique title index: "apple" sorts before "Zebra", and that index serves the sort.
+const TITLE_COLLATION = { locale: 'en', strength: 2 } as const;
+
 export async function listMovies(q: MovieQuery): Promise<Paginated<MovieDTO>> {
   const filter = buildMovieFilter(q);
-  const field = q.sort.replace(/^-/, '');
-  const direction: 1 | -1 = q.sort.startsWith('-') ? -1 : 1;
-  // Movies without reviews have no rating; keep them after rated ones in both sort directions.
-  const sort: Record<string, 1 | -1> =
-    field === 'averageRating' ? { unrated: 1, averageRating: direction, _id: 1 } : { [field]: direction, _id: 1 };
-  const [docs, total] = await Promise.all([
-    Movie.aggregate([
-      { $match: filter },
-      { $addFields: { unrated: { $cond: [{ $gt: ['$reviewCount', 0] }, 0, 1] } } },
-      { $sort: sort }, // _id tie-breaker keeps pages stable
-      { $skip: (q.page - 1) * q.limit },
-      { $limit: q.limit },
-      { $project: { unrated: 0 } },
-    ]),
-    Movie.countDocuments(filter),
+  const pipeline = Movie.aggregate([
+    { $match: filter },
+    ...buildMovieSortStages(q.sort),
+    { $skip: (q.page - 1) * q.limit },
+    { $limit: q.limit },
+    { $project: { unrated: 0 } },
   ]);
+  if (q.sort.replace(/^-/, '') === 'title') pipeline.collation(TITLE_COLLATION);
+  const [docs, total] = await Promise.all([pipeline.exec(), Movie.countDocuments(filter)]);
   return toPaginated(
     docs.map((d) => toMovieDTO(Movie.hydrate(d))),
     total,

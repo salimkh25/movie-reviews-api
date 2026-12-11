@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import { z } from 'zod';
 
-// Formats accepted by jsonwebtoken's expiresIn: seconds ("3600") or a number with a unit ("1h", "7d", "2 days").
+// Formats accepted for the token lifetime: seconds ("3600") or a number with a unit ("1h", "7d", "2 days").
 const DURATION = /^\d+(\s*(ms|s|m|h|d|w|y|seconds?|minutes?|hours?|days?|weeks?|years?))?$/i;
 
 const envSchema = z.object({
@@ -9,7 +9,18 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(3000),
   MONGODB_URI: z.string().min(1),
   JWT_SECRET: z.string().min(32, 'JWT_SECRET must be at least 32 characters (use a long random string)'),
-  JWT_EXPIRES_IN: z.string().regex(DURATION, 'JWT_EXPIRES_IN must look like 3600, 15m, 1h or 7d').default('1h'),
+  // A bare number means seconds. jsonwebtoken reads a numeric *string* as milliseconds, so convert it to a number.
+  JWT_EXPIRES_IN: z
+    .string()
+    .regex(DURATION, 'JWT_EXPIRES_IN must look like 3600, 15m, 1h or 7d')
+    .default('1h')
+    .transform((v) => (/^\d+$/.test(v) ? Number(v) : v)),
+  /** Express "trust proxy": false (default), true, or the number of proxies in front of the app. */
+  TRUST_PROXY: z
+    .string()
+    .regex(/^(true|false|\d+)$/, 'TRUST_PROXY must be true, false or a number of proxies')
+    .default('false')
+    .transform((v) => (v === 'true' ? true : v === 'false' ? false : Number(v))),
   /** Max login/register requests per client IP per 15 minutes. */
   AUTH_RATE_LIMIT: z.coerce.number().int().positive().default(20),
   /** "*" or a comma-separated list of allowed browser origins. */

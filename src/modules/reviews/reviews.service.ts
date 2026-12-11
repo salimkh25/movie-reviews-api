@@ -66,6 +66,20 @@ export async function listReviewsForMovie(movieId: string, { page, limit }: Pagi
   return toPaginated(docs.map(toReviewDTO), total, page, limit);
 }
 
+/** A user's own reviews, newest first. */
+export async function listReviewsByUser(userId: string, { page, limit }: Pagination): Promise<Paginated<ReviewDTO>> {
+  const filter = { user: userId };
+  const [docs, total] = await Promise.all([
+    Review.find(filter)
+      .sort({ createdAt: -1, _id: -1 })
+      .skip((page - 1) * limit)
+      .limit(limit)
+      .populate('user', AUTHOR_FIELDS),
+    Review.countDocuments(filter),
+  ]);
+  return toPaginated(docs.map(toReviewDTO), total, page, limit);
+}
+
 export async function getReviewById(id: string): Promise<ReviewDTO> {
   return present(await findReviewOr404(id));
 }

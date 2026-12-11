@@ -15,18 +15,29 @@ import { notFound } from './middlewares/notFound';
 import { errorHandler } from './middlewares/errorHandler';
 
 export interface AppOptions {
-  /** Max login/register requests per client per 15 minutes (default: AUTH_RATE_LIMIT). */
+  /** Max password-checking requests (login, register, password change, account deletion) per client per 15 minutes (default: AUTH_RATE_LIMIT). */
   authRateLimit?: number;
   /** "*" or comma-separated allowed origins (default: CORS_ORIGIN). */
   corsOrigin?: string;
+}
+
+/** "*" (allow any origin) or the list of allowed origins, ignoring spaces and empty entries. */
+export function parseCorsOrigin(value: string): '*' | string[] {
+  const origins = value
+    .split(',')
+    .map((o) => o.trim())
+    .filter(Boolean);
+  return origins.includes('*') ? '*' : origins;
 }
 
 export function createApp(options: AppOptions = {}): express.Express {
   const { authRateLimit = env.AUTH_RATE_LIMIT, corsOrigin = env.CORS_ORIGIN } = options;
   const app = express();
 
+  // Behind a reverse proxy, req.ip must come from X-Forwarded-For, or every client shares one rate-limit bucket.
+  app.set('trust proxy', env.TRUST_PROXY);
   app.use(helmet());
-  app.use(cors({ origin: corsOrigin === '*' ? '*' : corsOrigin.split(',').map((o) => o.trim()) }));
+  app.use(cors({ origin: parseCorsOrigin(corsOrigin) }));
   // One log line per request (method, path, status, time); silent during tests.
   if (env.NODE_ENV !== 'test') app.use(morgan(env.NODE_ENV === 'production' ? 'combined' : 'dev'));
   app.use(express.json({ limit: '100kb' }));
