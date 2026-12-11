@@ -4,7 +4,8 @@ import { z } from 'zod';
 const newPassword = z
   .string()
   .min(8)
-  .max(72)
+  // bcrypt ignores everything after 72 bytes; a Hebrew letter is 2 bytes, so count bytes, not characters.
+  .refine((p) => Buffer.byteLength(p, 'utf8') <= 72, 'Password must be at most 72 bytes (about 36 Hebrew letters)')
   .refine((p) => p.trim().length > 0, 'Password cannot be only spaces');
 
 export const registerSchema = z

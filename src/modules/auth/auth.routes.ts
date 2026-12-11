@@ -118,7 +118,7 @@ import * as controller from './auth.controller';
  *             additionalProperties: false
  *             properties:
  *               currentPassword: { type: string, minLength: 1, maxLength: 72, example: 'password123' }
- *               newPassword: { type: string, minLength: 8, maxLength: 72, example: 'a-better-password' }
+ *               newPassword: { type: string, minLength: 8, maxLength: 72, description: 'At most 72 bytes in UTF-8 (a Hebrew letter is 2 bytes)', example: 'a-better-password' }
  *     responses:
  *       200:
  *         description: OK
@@ -159,7 +159,7 @@ export function buildAuthRouter(authLimiter: RequestHandler): Router {
   authRouter.post('/login', authLimiter, validate({ body: loginSchema }), controller.login);
   authRouter.get('/me', authenticate, controller.me);
   authRouter.patch('/me', authenticate, validate({ body: updateProfileSchema }), controller.updateProfile);
-  authRouter.get('/me/reviews', authenticate, validate({ query: paginationSchema }), controller.myReviews);
+  authRouter.get('/me/reviews', authenticate, validate({ query: paginationSchema.strict() }), controller.myReviews);
   authRouter.delete(
     '/me',
     authenticate,

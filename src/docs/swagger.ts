@@ -158,7 +158,13 @@ const definition = {
         properties: {
           username: { type: 'string', minLength: 3, maxLength: 30, pattern: '^[a-zA-Z0-9_]+$', example: 'alice' },
           email: { type: 'string', format: 'email', example: 'alice@example.com' },
-          password: { type: 'string', minLength: 8, maxLength: 72, example: 'password123' },
+          password: {
+            type: 'string',
+            minLength: 8,
+            maxLength: 72,
+            description: 'At most 72 bytes in UTF-8 (a Hebrew letter is 2 bytes)',
+            example: 'password123',
+          },
         },
       },
       LoginInput: {

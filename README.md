@@ -140,7 +140,7 @@ npm run format:check   # Prettier
 
 ### How TDD was applied
 
-Each feature started from a failing test that we ran and watched fail for the expected reason, then the minimal code to make it pass, then a full-suite run.
+Each feature started from a failing test that I ran and watched fail for the expected reason, then the minimal code to make it pass, then a full-suite run.
 
 - **First build (the commits up to `117e9de`):** each commit holds one feature's tests and its implementation together, so `git log` shows one commit per feature, not separate red and green steps.
 - **Since the external code review:** the red and green steps are separate commits. The failing tests are committed first (`test: … (red)`), then the fix (`fix: … (green)` / `feat: … (green)`), so you can check out a red commit and see the tests fail.
@@ -148,7 +148,7 @@ Each feature started from a failing test that we ran and watched fail for the ex
 
 ## Design decisions
 
-The assignment leaves many details open on purpose. These are the decisions we made, each with its reason.
+The assignment leaves many details open on purpose. These are the decisions I made, each with its reason.
 
 **Roles.** There are two roles: `user` (the default at registration) and `admin`. Nobody can register as an admin. The first admin is created by `npm run seed:admin` from env vars. If an account with that email already exists, the script promotes it and resets its password to the configured one, so nobody can claim the admin email in advance. _Reason: self-registered admins would defeat the permission system._
 
@@ -221,7 +221,7 @@ A review is returned with `user` populated as `{id, username}`.
 | `role`                   | `user` or `admin`                                                                               |
 | `createdAt`, `updatedAt` | Timestamps                                                                                      |
 
-The password must be 8–72 chars (72 is the bcrypt limit) and can't be only spaces.
+The password must be at least 8 characters and at most 72 bytes, and can't be only spaces. bcrypt ignores everything after byte 72, and a Hebrew letter takes 2 bytes, so the limit counts bytes (about 36 Hebrew letters), not characters.
 
 **Your own account.** Any user can change their username or email (`PATCH /api/auth/me`; a taken one returns 409), list their own reviews (`GET /api/auth/me/reviews`), change their password (`PATCH /api/auth/me/password`, needs the current password), log out everywhere (`POST /api/auth/logout`) and delete their account with their reviews (`DELETE /api/auth/me`, needs the password). Admins can't delete their own account. _Reason: user management means users can manage themselves, not only be managed by an admin; the admin rule keeps the system from ending up with no admin._
 
@@ -295,9 +295,9 @@ A Mongo duplicate-key error (11000) becomes `CONFLICT`. A Mongoose `CastError` b
 
 - **No transactions.** Deletes and rating updates run as separate MongoDB operations, because transactions need a replica set and the assignment uses a single local MongoDB. If two reviews of the same movie are saved at exactly the same moment, its stored average can be off until the next review change.
 - **`DELETE /api/auth/me` takes a JSON body** (the password confirmation). HTTP allows a body on DELETE but gives it no defined meaning, so some proxies and clients drop it. Swagger UI, curl and supertest send it fine; a v2 could move the confirmation to a header or a `POST /api/auth/me/delete`.
-- **Two reads per authenticated profile request.** `authenticate` loads the user to check the token, and `GET /api/auth/me` loads it again to return it. It's one extra lookup by `_id`, which costs about a millisecond, so we kept the layers separate.
+- **Two reads per authenticated profile request.** `authenticate` loads the user to check the token, and `GET /api/auth/me` loads it again to return it. It's one extra lookup by `_id`, which costs about a millisecond, so I kept the layers separate.
 - **Search uses regular expressions.** Title, director and actor search are case-insensitive substring matches, which MongoDB can't serve from an index (sorting can: every sort option is backed by an index, except the rating sort, which has to put unrated movies last). That's fine for a course-sized catalog; v2's AI search is the planned replacement.
-- **Dependencies.** Mongoose 8 is pinned to MongoDB driver 6.22, which fixes the advisory about leaked database replies. One advisory remains: a malicious DNS record for a `mongodb+srv://` address can redirect database traffic (fixed in driver 7). Mongoose 9 brings driver 7, but that driver currently fails inside Jest's sandbox, so the upgrade waits. `npm audit` also lists zod (oversized arrays; our bodies are capped at 100 KB and every array has a small maximum) and swagger-jsdoc's glob (it only reads our own route files at startup).
+- **Dependencies.** Mongoose 8 is pinned to MongoDB driver 6.22, which fixes the advisory about leaked database replies. One advisory remains: a malicious DNS record for a `mongodb+srv://` address can redirect database traffic (fixed in driver 7). Mongoose 9 brings driver 7, but that driver currently fails inside Jest's sandbox, so the upgrade waits. `npm audit` also lists zod (oversized arrays; request bodies are capped at 100 KB and every array has a small maximum) and swagger-jsdoc's glob (it only reads the project's own route files at startup).
 
 ## Roadmap (v2)
 
