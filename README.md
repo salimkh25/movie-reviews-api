@@ -51,15 +51,16 @@ Demo users created by `seed:sample`: `admin_demo@example.com` (admin), `alice@ex
 
 The server checks these at startup and refuses to start with a clear message if one is missing or malformed.
 
-| Name                                              | Default | Purpose                                                                    |
-| ------------------------------------------------- | ------- | -------------------------------------------------------------------------- |
-| `PORT`                                            | `3000`  | HTTP port                                                                  |
-| `MONGODB_URI`                                     | —       | MongoDB connection string                                                  |
-| `JWT_SECRET`                                      | —       | Secret for signing tokens, at least 32 characters (`openssl rand -hex 32`) |
-| `JWT_EXPIRES_IN`                                  | `1h`    | Token lifetime, e.g. `3600`, `15m`, `1h`, `7d`                             |
-| `AUTH_RATE_LIMIT`                                 | `20`    | Max login/register requests per client IP per 15 minutes                   |
-| `CORS_ORIGIN`                                     | `*`     | `*` or a comma-separated list of allowed browser origins                   |
-| `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | —       | Used only by `seed:admin`                                                  |
+| Name                                              | Default | Purpose                                                                                                          |
+| ------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
+| `PORT`                                            | `3000`  | HTTP port                                                                                                        |
+| `MONGODB_URI`                                     | —       | MongoDB connection string                                                                                        |
+| `JWT_SECRET`                                      | —       | Secret for signing tokens, at least 32 characters (`openssl rand -hex 32`)                                       |
+| `JWT_EXPIRES_IN`                                  | `1h`    | Token lifetime: a number of seconds (`3600`) or a duration (`15m`, `1h`, `7d`)                                   |
+| `AUTH_RATE_LIMIT`                                 | `20`    | Max password-checking requests (login, register, password change, account deletion) per client IP per 15 minutes |
+| `CORS_ORIGIN`                                     | `*`     | `*` or a comma-separated list of allowed browser origins                                                         |
+| `TRUST_PROXY`                                     | `false` | Set to `1` (the number of proxies) behind a reverse proxy, so rate limiting sees each client's real IP           |
+| `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | —       | Used only by `seed:admin`                                                                                        |
 
 ## API overview
 
@@ -70,6 +71,8 @@ Full, interactive documentation: **`/api-docs`** (Swagger UI), raw spec at **`/a
 | POST   | `/api/auth/register`           | –               | Register (role is always `user`)                      |
 | POST   | `/api/auth/login`              | –               | Log in, returns `{ user, token }`                     |
 | GET    | `/api/auth/me`                 | user            | Current user                                          |
+| PATCH  | `/api/auth/me`                 | user            | Change your username and/or email                     |
+| GET    | `/api/auth/me/reviews`         | user            | Your own reviews, newest first (paginated)            |
 | PATCH  | `/api/auth/me/password`        | user            | Change your password (old tokens stop working)        |
 | POST   | `/api/auth/logout`             | user            | Log out everywhere (revokes all your tokens)          |
 | DELETE | `/api/auth/me`                 | user            | Delete your account and reviews (not for admins)      |
@@ -133,7 +136,7 @@ npm run lint           # ESLint (typescript-eslint)
 npm run format:check   # Prettier
 ```
 
-`mongodb-memory-server` starts one throwaway MongoDB for the whole run, and each test file gets its own database on it, so no database setup is needed. GitHub Actions runs lint, formatting, the build and the tests with coverage on every push.
+`mongodb-memory-server` starts one throwaway MongoDB for the whole run, and each test file gets its own database on it, so no database setup is needed. `npm run test:unit` uses its own config and doesn't start MongoDB at all. GitHub Actions runs lint, formatting, the build and the tests with coverage on every push.
 
 ### How TDD was applied
 
@@ -151,16 +154,17 @@ The assignment leaves many details open on purpose. These are the decisions we m
 
 **Who can do what:**
 
-| Action                                   | Anonymous | User               | Owner        | Admin           |
-| ---------------------------------------- | --------- | ------------------ | ------------ | --------------- |
-| List, search or view movies and reviews  | ✅        | ✅                 | ✅           | ✅              |
-| Create a movie                           | ❌ 401    | ✅                 | —            | ✅              |
-| Edit or delete a movie                   | ❌ 401    | ❌ 403             | ✅ (creator) | ✅              |
-| Create a review                          | ❌ 401    | ✅ (one per movie) | —            | ✅              |
-| Edit a review                            | ❌ 401    | ❌ 403             | ✅ (author)  | ❌ 403          |
-| Delete a review                          | ❌ 401    | ❌ 403             | ✅ (author)  | ✅ (moderation) |
-| View own profile (`/auth/me`)            | ❌ 401    | ✅                 | —            | ✅              |
-| List users, change a role, delete a user | ❌ 401    | ❌ 403             | —            | ✅              |
+| Action                                                                                             | Anonymous | User               | Owner        | Admin                             |
+| -------------------------------------------------------------------------------------------------- | --------- | ------------------ | ------------ | --------------------------------- |
+| List, search or view movies and reviews                                                            | ✅        | ✅                 | ✅           | ✅                                |
+| Create a movie                                                                                     | ❌ 401    | ✅                 | —            | ✅                                |
+| Edit or delete a movie                                                                             | ❌ 401    | ❌ 403             | ✅ (creator) | ✅                                |
+| Create a review                                                                                    | ❌ 401    | ✅ (one per movie) | —            | ✅                                |
+| Edit a review                                                                                      | ❌ 401    | ❌ 403             | ✅ (author)  | ❌ 403                            |
+| Delete a review                                                                                    | ❌ 401    | ❌ 403             | ✅ (author)  | ✅ (moderation)                   |
+| View or edit own profile, list own reviews, change password, log out (`/auth/me…`, `/auth/logout`) | ❌ 401    | ✅                 | —            | ✅                                |
+| Delete own account (`DELETE /auth/me`)                                                             | ❌ 401    | ✅                 | —            | ❌ 400 (keeps at least one admin) |
+| List users, change a role, delete a user                                                           | ❌ 401    | ❌ 403             | —            | ✅                                |
 
 _Reason: reading is public, like IMDb. Writing needs an identity. An admin can moderate (delete) a review but can't put words in someone's mouth (edit it)._
 
@@ -219,7 +223,7 @@ A review is returned with `user` populated as `{id, username}`.
 
 The password must be 8–72 chars (72 is the bcrypt limit) and can't be only spaces.
 
-**Your own account.** Any user can change their password (`PATCH /api/auth/me/password`, needs the current password), log out everywhere (`POST /api/auth/logout`) and delete their account with their reviews (`DELETE /api/auth/me`, needs the password). Admins can't delete their own account. _Reason: user management means users can manage themselves, not only be managed by an admin; the admin rule keeps the system from ending up with no admin._
+**Your own account.** Any user can change their username or email (`PATCH /api/auth/me`; a taken one returns 409), list their own reviews (`GET /api/auth/me/reviews`), change their password (`PATCH /api/auth/me/password`, needs the current password), log out everywhere (`POST /api/auth/logout`) and delete their account with their reviews (`DELETE /api/auth/me`, needs the password). Admins can't delete their own account. _Reason: user management means users can manage themselves, not only be managed by an admin; the admin rule keeps the system from ending up with no admin._
 
 **JWT.** Payload `{ sub: userId, ver: tokenVersion }`, signed with HS256 using `JWT_SECRET`, with expiry `JWT_EXPIRES_IN` (default `1h`). The header must be exactly `Bearer <token>` (the word `Bearer` in any letter case). The `authenticate` middleware loads the user from the database on every request, which means:
 
@@ -227,7 +231,9 @@ The password must be 8–72 chars (72 is the bcrypt limit) and can't be only spa
 - a role change takes effect immediately, because the role is not trusted from the token;
 - logout and password changes increase the user's `tokenVersion`, so every older token returns 401.
 
-There are no refresh tokens (YAGNI for this assignment). Login and register are rate-limited per client IP (`AUTH_RATE_LIMIT`, 429 when exceeded).
+When `seed:admin` takes over an existing account with the admin email, it also bumps `tokenVersion`, so whoever registered that email first loses access immediately.
+
+There are no refresh tokens (YAGNI for this assignment). Every endpoint that checks a password (login, register, password change, account deletion) is rate-limited per client IP (`AUTH_RATE_LIMIT`, 429 when exceeded). Behind a reverse proxy, set `TRUST_PROXY` so the limit applies per real client, not per proxy.
 
 **Search and pagination.** `GET /api/movies` accepts the parameters below. Anything unknown, blank (`?minRating=`) or out of range returns 400.
 
@@ -238,7 +244,7 @@ There are no refresh tokens (YAGNI for this assignment). Login and register are 
 | `director`           | Case-insensitive substring                                                                                                                                                                                                                  |
 | `actor`              | Case-insensitive substring match on any actor                                                                                                                                                                                               |
 | `year`               | Exact year                                                                                                                                                                                                                                  |
-| `yearFrom`, `yearTo` | Inclusive year range (`yearFrom` must not be after `yearTo`)                                                                                                                                                                                |
+| `yearFrom`, `yearTo` | Inclusive year range (`yearFrom` must not be after `yearTo`; can't be combined with `year`)                                                                                                                                                 |
 | `minRating`          | Number from 0 to 10                                                                                                                                                                                                                         |
 | `sort`               | One of `title`, `-title`, `releaseYear`, `-releaseYear`, `averageRating`, `-averageRating`, `reviewCount`, `-reviewCount`, `createdAt`, `-createdAt`. Default: `-createdAt`. Movies without reviews always come last when sorting by rating |
 | `page`               | ≥ 1, default 1                                                                                                                                                                                                                              |
@@ -288,7 +294,9 @@ A Mongo duplicate-key error (11000) becomes `CONFLICT`. A Mongoose `CastError` b
 ## Known limitations
 
 - **No transactions.** Deletes and rating updates run as separate MongoDB operations, because transactions need a replica set and the assignment uses a single local MongoDB. If two reviews of the same movie are saved at exactly the same moment, its stored average can be off until the next review change.
-- **Search uses regular expressions.** Title, director and actor search are case-insensitive substring matches, which MongoDB can't serve from an index. That's fine for a course-sized catalog; v2's AI search is the planned replacement.
+- **`DELETE /api/auth/me` takes a JSON body** (the password confirmation). HTTP allows a body on DELETE but gives it no defined meaning, so some proxies and clients drop it. Swagger UI, curl and supertest send it fine; a v2 could move the confirmation to a header or a `POST /api/auth/me/delete`.
+- **Two reads per authenticated profile request.** `authenticate` loads the user to check the token, and `GET /api/auth/me` loads it again to return it. It's one extra lookup by `_id`, which costs about a millisecond, so we kept the layers separate.
+- **Search uses regular expressions.** Title, director and actor search are case-insensitive substring matches, which MongoDB can't serve from an index (sorting can: every sort option is backed by an index, except the rating sort, which has to put unrated movies last). That's fine for a course-sized catalog; v2's AI search is the planned replacement.
 - **Dependencies.** Mongoose 8 is pinned to MongoDB driver 6.22, which fixes the advisory about leaked database replies. One advisory remains: a malicious DNS record for a `mongodb+srv://` address can redirect database traffic (fixed in driver 7). Mongoose 9 brings driver 7, but that driver currently fails inside Jest's sandbox, so the upgrade waits. `npm audit` also lists zod (oversized arrays; our bodies are capped at 100 KB and every array has a small maximum) and swagger-jsdoc's glob (it only reads our own route files at startup).
 
 ## Roadmap (v2)

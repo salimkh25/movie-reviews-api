@@ -10,14 +10,24 @@ async function main(): Promise<void> {
   });
 
   // Graceful shutdown: stop accepting connections, let in-flight requests finish, then close MongoDB.
+  let shuttingDown = false;
   const shutdown = (signal: string) => {
+    if (shuttingDown) return; // a second signal (e.g. SIGINT then SIGTERM) must not start another shutdown
+    shuttingDown = true;
     console.log(`${signal} received, shutting down...`);
     const force = setTimeout(() => process.exit(1), 10_000).unref();
     server.close(async () => {
-      await disconnectDb();
-      clearTimeout(force);
-      process.exit(0);
+      try {
+        await disconnectDb();
+        clearTimeout(force);
+        process.exit(0);
+      } catch (err) {
+        console.error('Error while closing the database connection', err);
+        process.exit(1);
+      }
     });
+    // Idle keep-alive connections (e.g. an open Swagger UI tab) would otherwise hold server.close() open.
+    server.closeIdleConnections();
   };
   process.once('SIGINT', () => shutdown('SIGINT'));
   process.once('SIGTERM', () => shutdown('SIGTERM'));
