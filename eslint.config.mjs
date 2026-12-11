@@ -15,6 +15,8 @@ export default tseslint.config(
   {
     files: ['**/*.js'],
     languageOptions: { sourceType: 'commonjs', globals: { module: 'writable', require: 'readonly' } },
+    // CommonJS config files (jest) load each other with require().
+    rules: { '@typescript-eslint/no-require-imports': 'off' },
   },
   {
     // Tests poke at loosely typed JSON responses and mocks.
