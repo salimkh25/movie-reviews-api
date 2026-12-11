@@ -11,6 +11,7 @@ const EXPECTED_PATHS = [
   '/api/auth/login',
   '/api/auth/me',
   '/api/auth/me/password',
+  '/api/auth/me/reviews',
   '/api/auth/logout',
   '/api/users',
   '/api/users/{id}',
@@ -88,5 +89,24 @@ describe('Swagger documentation', () => {
     const res = await request(app).get('/api-docs/');
     expect(res.status).toBe(200);
     expect(res.text).toContain('swagger-ui');
+  });
+
+  it('documents length limits on password fields and the text search parameters', async () => {
+    const { body } = await request(app).get('/api-docs.json');
+    const bodySchema = (path: string, method: string) =>
+      body.paths[path][method].requestBody.content['application/json'].schema;
+    expect(bodySchema('/api/auth/me', 'delete').properties.password).toMatchObject({ minLength: 1, maxLength: 72 });
+    expect(bodySchema('/api/auth/me/password', 'patch').properties.currentPassword).toMatchObject({
+      minLength: 1,
+      maxLength: 72,
+    });
+    expect(bodySchema('/api/auth/me', 'patch').minProperties).toBe(1);
+    const params = body.paths['/api/movies'].get.parameters;
+    const limits = { title: 200, director: 100, actor: 100 };
+    for (const [name, maxLength] of Object.entries(limits)) {
+      expect(params.find((p: any) => p.name === name).schema).toMatchObject({ minLength: 1, maxLength });
+    }
+    expect(body.paths['/api/auth/me/password'].patch.responses['429']).toBeDefined();
+    expect(body.paths['/api/auth/me'].delete.responses['429']).toBeDefined();
   });
 });
