@@ -15,11 +15,11 @@ export const movieRouter = Router();
  *     summary: Search and list movies (public)
  *     description: Text filters are case-insensitive substrings. Blank or out-of-range values return 400.
  *     parameters:
- *       - { name: title, in: query, description: 'Case-insensitive substring', schema: { type: string } }
+ *       - { name: title, in: query, description: 'Case-insensitive substring', schema: { type: string, minLength: 1, maxLength: 200 } }
  *       - { name: genre, in: query, schema: { $ref: '#/components/schemas/Genre' } }
- *       - { name: director, in: query, description: 'Case-insensitive substring', schema: { type: string } }
- *       - { name: actor, in: query, description: 'Case-insensitive substring of any actor', schema: { type: string } }
- *       - { name: year, in: query, description: 'Exact release year', schema: { type: integer, minimum: 1888, maximum: 9999 } }
+ *       - { name: director, in: query, description: 'Case-insensitive substring', schema: { type: string, minLength: 1, maxLength: 100 } }
+ *       - { name: actor, in: query, description: 'Case-insensitive substring of any actor', schema: { type: string, minLength: 1, maxLength: 100 } }
+ *       - { name: year, in: query, description: 'Exact release year (cannot be combined with yearFrom/yearTo)', schema: { type: integer, minimum: 1888, maximum: 9999 } }
  *       - { name: yearFrom, in: query, description: 'Released in or after this year', schema: { type: integer, minimum: 1888, maximum: 9999 } }
  *       - { name: yearTo, in: query, description: 'Released in or before this year', schema: { type: integer, minimum: 1888, maximum: 9999 } }
  *       - { name: minRating, in: query, schema: { type: number, minimum: 0, maximum: 10 } }

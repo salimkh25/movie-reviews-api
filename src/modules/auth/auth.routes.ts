@@ -61,6 +61,30 @@ import * as controller from './auth.controller';
  *           application/json:
  *             schema: { $ref: '#/components/schemas/User' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *   patch:
+ *     tags: [Auth]
+ *     summary: Change your username and/or email
+ *     security: [{ bearerAuth: [] }]
+ *     requestBody:
+ *       required: true
+ *       content:
+ *         application/json:
+ *           schema:
+ *             type: object
+ *             minProperties: 1
+ *             additionalProperties: false
+ *             properties:
+ *               username: { type: string, minLength: 3, maxLength: 30, pattern: '^[a-zA-Z0-9_]+$', example: 'alice_2' }
+ *               email: { type: string, format: 'email', example: 'alice2@example.com' }
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/User' }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       409: { $ref: '#/components/responses/Conflict' }
  *   delete:
  *     tags: [Auth]
  *     summary: Delete your own account and your reviews (not available to admins)
@@ -73,11 +97,12 @@ import * as controller from './auth.controller';
  *             type: object
  *             required: [password]
  *             additionalProperties: false
- *             properties: { password: { type: string, example: 'password123' } }
+ *             properties: { password: { type: string, minLength: 1, maxLength: 72, example: 'password123' } }
  *     responses:
  *       204: { description: Deleted }
  *       400: { $ref: '#/components/responses/ValidationError' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       429: { $ref: '#/components/responses/TooManyRequests' }
  * /api/auth/me/password:
  *   patch:
  *     tags: [Auth]
@@ -92,7 +117,7 @@ import * as controller from './auth.controller';
  *             required: [currentPassword, newPassword]
  *             additionalProperties: false
  *             properties:
- *               currentPassword: { type: string, example: 'password123' }
+ *               currentPassword: { type: string, minLength: 1, maxLength: 72, example: 'password123' }
  *               newPassword: { type: string, minLength: 8, maxLength: 72, example: 'a-better-password' }
  *     responses:
  *       200:
@@ -100,6 +125,23 @@ import * as controller from './auth.controller';
  *         content:
  *           application/json:
  *             schema: { $ref: '#/components/schemas/AuthResult' }
+ *       400: { $ref: '#/components/responses/ValidationError' }
+ *       401: { $ref: '#/components/responses/Unauthorized' }
+ *       429: { $ref: '#/components/responses/TooManyRequests' }
+ * /api/auth/me/reviews:
+ *   get:
+ *     tags: [Auth]
+ *     summary: Your own reviews, newest first
+ *     security: [{ bearerAuth: [] }]
+ *     parameters:
+ *       - $ref: '#/components/parameters/Page'
+ *       - $ref: '#/components/parameters/Limit'
+ *     responses:
+ *       200:
+ *         description: OK
+ *         content:
+ *           application/json:
+ *             schema: { $ref: '#/components/schemas/PaginatedReviews' }
  *       400: { $ref: '#/components/responses/ValidationError' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
  * /api/auth/logout:
