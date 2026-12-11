@@ -80,3 +80,8 @@ describe('movie schema details', () => {
     }
   });
 });
+
+it('rejects combining an exact year with a year range instead of silently ignoring one', () => {
+  expect(movieQuerySchema.safeParse({ year: '2000', yearFrom: '2010' }).success).toBe(false);
+  expect(movieQuerySchema.safeParse({ year: '2000', yearTo: '2010' }).success).toBe(false);
+});

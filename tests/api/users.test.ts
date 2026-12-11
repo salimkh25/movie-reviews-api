@@ -2,6 +2,7 @@ import jwt from 'jsonwebtoken';
 import { Types } from 'mongoose';
 import request from 'supertest';
 import { createApp } from '../../src/app';
+import { ensureAdmin } from '../../src/modules/users/users.service';
 import { useTestDb } from '../helpers/db';
 import { authHeader, createUser, seedMovie, seedReview } from '../helpers/factories';
 
@@ -103,5 +104,13 @@ describe('admin safety and cascade over HTTP', () => {
     const admin = await createUser({ role: 'admin' });
     const res = await request(app).delete(`/api/users/${new Types.ObjectId()}`).set(authHeader(admin.token));
     expect(res.status).toBe(404);
+  });
+});
+
+describe('seed:admin takeover protection', () => {
+  it("revokes a squatter's existing tokens when seed:admin takes over the admin email", async () => {
+    const squatter = await createUser({ email: 'admin@example.com', password: 'attacker-pass' });
+    await ensureAdmin({ username: 'admin', email: 'admin@example.com', password: 'the-real-admin-pass' });
+    expect((await request(app).get('/api/users').set(authHeader(squatter.token))).status).toBe(401);
   });
 });

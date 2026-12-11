@@ -102,6 +102,30 @@ describe('auth rate limiting', () => {
   });
 });
 
+describe('rate limiting on password-checking endpoints', () => {
+  it('limits password-change attempts', async () => {
+    const limited = createApp({ authRateLimit: 2 });
+    const { token } = await createUser();
+    const attempt = () =>
+      request(limited)
+        .patch('/api/auth/me/password')
+        .set(authHeader(token))
+        .send({ currentPassword: 'wrong-guess', newPassword: 'new-password-1' });
+    expect((await attempt()).status).toBe(401);
+    expect((await attempt()).status).toBe(401);
+    expect((await attempt()).status).toBe(429);
+  });
+
+  it('limits account-deletion attempts', async () => {
+    const limited = createApp({ authRateLimit: 1 });
+    const { token } = await createUser();
+    const attempt = () =>
+      request(limited).delete('/api/auth/me').set(authHeader(token)).send({ password: 'wrong-guess' });
+    expect((await attempt()).status).toBe(401);
+    expect((await attempt()).status).toBe(429);
+  });
+});
+
 describe('CORS', () => {
   it('only allows the configured origins', async () => {
     const restricted = createApp({ corsOrigin: 'https://allowed.example' });
@@ -109,5 +133,62 @@ describe('CORS', () => {
     expect(ok.headers['access-control-allow-origin']).toBe('https://allowed.example');
     const blocked = await request(restricted).get('/api/health').set('Origin', 'https://evil.example');
     expect(blocked.headers['access-control-allow-origin']).toBeUndefined();
+  });
+});
+
+describe('CORS origin parsing', () => {
+  it('treats " * " as allow-all', async () => {
+    const res = await request(createApp({ corsOrigin: ' * ' }))
+      .get('/api/health')
+      .set('Origin', 'https://any.example');
+    expect(res.headers['access-control-allow-origin']).toBe('*');
+  });
+
+  it('ignores empty entries from trailing commas', async () => {
+    const restricted = createApp({ corsOrigin: 'https://a.example, ,' });
+    expect(
+      (await request(restricted).get('/api/health').set('Origin', 'https://a.example')).headers[
+        'access-control-allow-origin'
+      ],
+    ).toBe('https://a.example');
+  });
+});
+
+describe('own profile', () => {
+  it('lets a user update their username and email', async () => {
+    const { token } = await createUser();
+    const res = await request(app)
+      .patch('/api/auth/me')
+      .set(authHeader(token))
+      .send({ username: 'renamed_user', email: 'New@Example.com' });
+    expect(res.status).toBe(200);
+    expect(res.body).toMatchObject({ username: 'renamed_user', email: 'new@example.com' });
+  });
+
+  it('rejects taking another user\u2019s username (any letter case) with 409', async () => {
+    const other = await createUser({ username: 'taken_name' });
+    const { token } = await createUser();
+    const res = await request(app).patch('/api/auth/me').set(authHeader(token)).send({ username: 'TAKEN_NAME' });
+    expect(res.status).toBe(409);
+    expect(other.user.username).toBe('taken_name');
+  });
+
+  it('rejects changing the role through the profile', async () => {
+    const { token } = await createUser();
+    expect((await request(app).patch('/api/auth/me').set(authHeader(token)).send({ role: 'admin' })).status).toBe(400);
+  });
+
+  it('lists my own reviews, newest first', async () => {
+    const owner = await createUser();
+    const me = await createUser();
+    const m1 = await seedMovie(owner.actor);
+    const m2 = await seedMovie(owner.actor);
+    await seedReview(m1.id, me.actor, 4, 'first');
+    await seedReview(m2.id, me.actor, 9, 'second');
+    await seedReview(m1.id, owner.actor, 7, 'not mine');
+    const res = await request(app).get('/api/auth/me/reviews').set(authHeader(me.token));
+    expect(res.status).toBe(200);
+    expect(res.body.total).toBe(2);
+    expect(res.body.data.map((r: any) => r.text)).toEqual(['second', 'first']);
   });
 });

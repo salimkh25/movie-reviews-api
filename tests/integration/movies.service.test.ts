@@ -1,5 +1,12 @@
 import { Types } from 'mongoose';
-import { createMovie, deleteMovie, getMovieById, updateMovie } from '../../src/modules/movies/movies.service';
+import { movieQuerySchema } from '../../src/modules/movies/movies.schemas';
+import {
+  createMovie,
+  deleteMovie,
+  getMovieById,
+  listMovies,
+  updateMovie,
+} from '../../src/modules/movies/movies.service';
 import { useTestDb } from '../helpers/db';
 import { createUser, movieInput, seedMovie } from '../helpers/factories';
 
@@ -57,4 +64,12 @@ it('treats titles case-insensitively when checking for duplicates', async () => 
   await expect(createMovie(movieInput({ title: 'the matrix', releaseYear: 1999 }), actor)).rejects.toMatchObject({
     code: 11000,
   });
+});
+
+it('sorts titles alphabetically regardless of letter case', async () => {
+  const { actor } = await createUser();
+  await seedMovie(actor, { title: 'Zebra' });
+  await seedMovie(actor, { title: 'apple' });
+  const page = await listMovies(movieQuerySchema.parse({ sort: 'title' }));
+  expect(page.data.map((m) => m.title)).toEqual(['apple', 'Zebra']);
 });
