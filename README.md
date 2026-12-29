@@ -51,16 +51,16 @@ Demo users created by `seed:sample`: `admin_demo@example.com` (admin), `alice@ex
 
 The server checks these at startup and refuses to start with a clear message if one is missing or malformed.
 
-| Name                                              | Default | Purpose                                                                                                          |
-| ------------------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------------------- |
-| `PORT`                                            | `3000`  | HTTP port                                                                                                        |
-| `MONGODB_URI`                                     | —       | MongoDB connection string                                                                                        |
-| `JWT_SECRET`                                      | —       | Secret for signing tokens, at least 32 characters (`openssl rand -hex 32`)                                       |
-| `JWT_EXPIRES_IN`                                  | `1h`    | Token lifetime: a number of seconds (`3600`) or a duration (`15m`, `1h`, `7d`)                                   |
-| `AUTH_RATE_LIMIT`                                 | `20`    | Max password-checking requests (login, register, password change, account deletion) per client IP per 15 minutes |
-| `CORS_ORIGIN`                                     | `*`     | `*` or a comma-separated list of allowed browser origins                                                         |
-| `TRUST_PROXY`                                     | `false` | Set to `1` (the number of proxies) behind a reverse proxy, so rate limiting sees each client's real IP           |
-| `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | —       | Used only by `seed:admin`                                                                                        |
+| Name                                              | Default | Purpose                                                                                                                                                |
+| ------------------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `PORT`                                            | `3000`  | HTTP port                                                                                                                                              |
+| `MONGODB_URI`                                     | —       | MongoDB connection string                                                                                                                              |
+| `JWT_SECRET`                                      | —       | Secret for signing tokens, at least 32 characters (`openssl rand -hex 32`)                                                                             |
+| `JWT_EXPIRES_IN`                                  | `1h`    | Token lifetime: a number of seconds (`3600`) or a duration (`15m`, `1h`, `7d`)                                                                         |
+| `AUTH_RATE_LIMIT`                                 | `20`    | Max account requests (login, register, profile update, password change, account deletion) per client IP per 15 minutes                                 |
+| `CORS_ORIGIN`                                     | `*`     | `*` or a comma-separated list of allowed browser origins                                                                                               |
+| `TRUST_PROXY`                                     | `false` | Set to `1` (the number of proxies) behind a reverse proxy, so rate limiting sees each client's real IP. `true` is refused: clients could fake their IP |
+| `ADMIN_USERNAME`, `ADMIN_EMAIL`, `ADMIN_PASSWORD` | —       | Used only by `seed:admin`                                                                                                                              |
 
 ## API overview
 
@@ -90,7 +90,7 @@ Full, interactive documentation: **`/api-docs`** (Swagger UI), raw spec at **`/a
 | GET    | `/api/users/:id`               | admin           | One user                                              |
 | PATCH  | `/api/users/:id/role`          | admin           | Change a user's role (not your own)                   |
 | DELETE | `/api/users/:id`               | admin           | Delete a user and their reviews (not yourself)        |
-| GET    | `/api/health`                  | –               | Health check                                          |
+| GET    | `/api/health`                  | –               | Health check (503 while the database is disconnected) |
 
 Search example: `GET /api/movies?title=matrix&genre=Sci-Fi&yearFrom=1990&yearTo=2010&minRating=8&sort=-averageRating&page=1&limit=10`
 
@@ -150,7 +150,7 @@ Each feature started from a failing test that I ran and watched fail for the exp
 
 The assignment leaves many details open on purpose. These are the decisions I made, each with its reason.
 
-**Roles.** There are two roles: `user` (the default at registration) and `admin`. Nobody can register as an admin. The first admin is created by `npm run seed:admin` from env vars. If an account with that email already exists, the script promotes it and resets its password to the configured one, so nobody can claim the admin email in advance. _Reason: self-registered admins would defeat the permission system._
+**Roles.** There are two roles: `user` (the default at registration) and `admin`. Nobody can register as an admin. The first admin is created by `npm run seed:admin` from env vars. If an account with that email already exists, the script promotes it and resets its username and password to the configured ones, so nobody can claim the admin email in advance. _Reason: self-registered admins would defeat the permission system._
 
 **Who can do what:**
 
@@ -191,7 +191,7 @@ _Reason: a movie in the catalog is shared content; a review is personal._
 | `releaseYear`                  | Required, integer from 1888 to the current year + 5                                                                                                                                                |
 | `genres`                       | Required, 1–5 values from a fixed list: Action, Adventure, Animation, Comedy, Crime, Documentary, Drama, Family, Fantasy, History, Horror, Music, Mystery, Romance, Sci-Fi, Thriller, War, Western |
 | `director`                     | Required, 1–100 chars                                                                                                                                                                              |
-| `actors`                       | Array of strings, each 1–100 chars, at most 50, default `[]`                                                                                                                                       |
+| `actors`                       | Array of strings, each 1–100 chars, at most 50, no repeats, default `[]`                                                                                                                           |
 | `description`                  | Up to 2000 chars, default `''`                                                                                                                                                                     |
 | `createdBy`                    | Server-set                                                                                                                                                                                         |
 | `reviewCount`, `averageRating` | Server-set                                                                                                                                                                                         |
@@ -216,7 +216,7 @@ A review is returned with `user` populated as `{id, username}`.
 | Field                    | Rule                                                                                            |
 | ------------------------ | ----------------------------------------------------------------------------------------------- |
 | `username`               | Unique (case-insensitive: `alice` and `ALICE` count as the same), 3–30 chars, `^[a-zA-Z0-9_]+$` |
-| `email`                  | Unique, stored lowercase, valid email                                                           |
+| `email`                  | Unique, stored lowercase, valid email, at most 254 chars                                        |
 | `passwordHash`           | bcrypt, cost 10, `select: false`, never serialized                                              |
 | `role`                   | `user` or `admin`                                                                               |
 | `createdAt`, `updatedAt` | Timestamps                                                                                      |
@@ -233,7 +233,7 @@ The password must be at least 8 characters and at most 72 bytes, and can't be on
 
 When `seed:admin` takes over an existing account with the admin email, it also bumps `tokenVersion`, so whoever registered that email first loses access immediately.
 
-There are no refresh tokens (YAGNI for this assignment). Every endpoint that checks a password (login, register, password change, account deletion) is rate-limited per client IP (`AUTH_RATE_LIMIT`, 429 when exceeded). Behind a reverse proxy, set `TRUST_PROXY` so the limit applies per real client, not per proxy.
+There are no refresh tokens (YAGNI for this assignment). Login, register, profile update, password change and account deletion are rate-limited per client IP (`AUTH_RATE_LIMIT`, 429 when exceeded). Behind a reverse proxy, set `TRUST_PROXY` so the limit applies per real client, not per proxy.
 
 **Search and pagination.** `GET /api/movies` accepts the parameters below. Anything unknown, blank (`?minRating=`) or out of range returns 400.
 
@@ -245,9 +245,9 @@ There are no refresh tokens (YAGNI for this assignment). Every endpoint that che
 | `actor`              | Case-insensitive substring match on any actor                                                                                                                                                                                               |
 | `year`               | Exact year                                                                                                                                                                                                                                  |
 | `yearFrom`, `yearTo` | Inclusive year range (`yearFrom` must not be after `yearTo`; can't be combined with `year`)                                                                                                                                                 |
-| `minRating`          | Number from 0 to 10                                                                                                                                                                                                                         |
+| `minRating`          | Number from 0 to 10. Any value, even 0, leaves out movies without reviews                                                                                                                                                                   |
 | `sort`               | One of `title`, `-title`, `releaseYear`, `-releaseYear`, `averageRating`, `-averageRating`, `reviewCount`, `-reviewCount`, `createdAt`, `-createdAt`. Default: `-createdAt`. Movies without reviews always come last when sorting by rating |
-| `page`               | ≥ 1, default 1                                                                                                                                                                                                                              |
+| `page`               | 1–100000, default 1                                                                                                                                                                                                                         |
 | `limit`              | 1–100, default 20                                                                                                                                                                                                                           |
 
 Review lists use `page` and `limit` the same way and are sorted newest first.
@@ -296,7 +296,9 @@ A Mongo duplicate-key error (11000) becomes `CONFLICT`. A Mongoose `CastError` b
 - **No transactions.** Deletes and rating updates run as separate MongoDB operations, because transactions need a replica set and the assignment uses a single local MongoDB. If two reviews of the same movie are saved at exactly the same moment, its stored average can be off until the next review change.
 - **`DELETE /api/auth/me` takes a JSON body** (the password confirmation). HTTP allows a body on DELETE but gives it no defined meaning, so some proxies and clients drop it. Swagger UI, curl and supertest send it fine; a v2 could move the confirmation to a header or a `POST /api/auth/me/delete`.
 - **Two reads per authenticated profile request.** `authenticate` loads the user to check the token, and `GET /api/auth/me` loads it again to return it. It's one extra lookup by `_id`, which costs about a millisecond, so I kept the layers separate.
-- **Search uses regular expressions.** Title, director and actor search are case-insensitive substring matches, which MongoDB can't serve from an index (sorting can: every sort option is backed by an index, except the rating sort, which has to put unrated movies last). That's fine for a course-sized catalog; v2's AI search is the planned replacement.
+- **Two admins acting on each other.** An admin can't demote or delete themselves, but two admins who demote each other at the same moment could leave none. `npm run seed:admin` restores one.
+- **Changing your email doesn't ask for the password.** There is no password reset by email, so a stolen token can't be turned into a takeover this way; changing the password or deleting the account does ask for it.
+- **Search uses regular expressions.** Title, director and actor search are case-insensitive substring matches, which MongoDB can't serve from an index (sorting can: every sort option is backed by an index, except the rating sort, which has to put unrated movies last). There is also no rate limit on public reads. That's fine for a course-sized catalog; v2's AI search is the planned replacement.
 - **Dependencies.** Mongoose 8 is pinned to MongoDB driver 6.22, which fixes the advisory about leaked database replies. One advisory remains: a malicious DNS record for a `mongodb+srv://` address can redirect database traffic (fixed in driver 7). Mongoose 9 brings driver 7, but that driver currently fails inside Jest's sandbox, so the upgrade waits. `npm audit` also lists zod (oversized arrays; request bodies are capped at 100 KB and every array has a small maximum) and swagger-jsdoc's glob (it only reads the project's own route files at startup).
 
 ## Roadmap (v2)
