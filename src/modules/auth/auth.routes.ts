@@ -75,7 +75,7 @@ import * as controller from './auth.controller';
  *             additionalProperties: false
  *             properties:
  *               username: { type: string, minLength: 3, maxLength: 30, pattern: '^[a-zA-Z0-9_]+$', example: 'alice_2' }
- *               email: { type: string, format: 'email', example: 'alice2@example.com' }
+ *               email: { type: string, format: 'email', maxLength: 254, example: 'alice2@example.com' }
  *     responses:
  *       200:
  *         description: OK
@@ -85,6 +85,7 @@ import * as controller from './auth.controller';
  *       400: { $ref: '#/components/responses/ValidationError' }
  *       401: { $ref: '#/components/responses/Unauthorized' }
  *       409: { $ref: '#/components/responses/Conflict' }
+ *       429: { $ref: '#/components/responses/TooManyRequests' }
  *   delete:
  *     tags: [Auth]
  *     summary: Delete your own account and your reviews (not available to admins)
@@ -158,7 +159,7 @@ export function buildAuthRouter(authLimiter: RequestHandler): Router {
   authRouter.post('/register', authLimiter, validate({ body: registerSchema }), controller.register);
   authRouter.post('/login', authLimiter, validate({ body: loginSchema }), controller.login);
   authRouter.get('/me', authenticate, controller.me);
-  authRouter.patch('/me', authenticate, validate({ body: updateProfileSchema }), controller.updateProfile);
+  authRouter.patch('/me', authenticate, authLimiter, validate({ body: updateProfileSchema }), controller.updateProfile);
   authRouter.get('/me/reviews', authenticate, validate({ query: paginationSchema.strict() }), controller.myReviews);
   authRouter.delete(
     '/me',

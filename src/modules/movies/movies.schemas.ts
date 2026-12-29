@@ -23,7 +23,11 @@ export const createMovieSchema = z
       .max(5)
       .refine((g) => new Set(g).size === g.length, 'Genres must not repeat'),
     director: z.string().trim().min(1).max(100),
-    actors: z.array(z.string().trim().min(1).max(100)).max(50).default([]),
+    actors: z
+      .array(z.string().trim().min(1).max(100))
+      .max(50)
+      .refine((a) => new Set(a).size === a.length, 'Actors must not repeat')
+      .default([]),
     description: z.string().trim().max(2000).default(''),
   })
   .strict();

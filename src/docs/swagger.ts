@@ -1,5 +1,6 @@
 import path from 'path';
 import swaggerJsdoc from 'swagger-jsdoc';
+import { MAX_PAGE } from '../utils/pagination';
 import { GENRES } from '../modules/movies/genres';
 import { MOVIE_SORTS } from '../modules/movies/movies.schemas';
 
@@ -34,6 +35,7 @@ const movieInputProperties = {
   actors: {
     type: 'array',
     maxItems: 50,
+    uniqueItems: true,
     items: { type: 'string', minLength: 1, maxLength: 100 },
     example: ['Keanu Reeves', 'Carrie-Anne Moss'],
   },
@@ -71,12 +73,20 @@ const definition = {
               },
             },
           },
+          503: {
+            description: 'The database is not connected',
+            content: {
+              'application/json': {
+                schema: { type: 'object', properties: { status: { type: 'string', example: 'unavailable' } } },
+              },
+            },
+          },
         },
       },
     },
   },
   tags: [
-    { name: 'Auth', description: 'Register, log in, current user' },
+    { name: 'Auth', description: 'Register, log in and out, and manage your own account and reviews' },
     { name: 'Movies', description: 'Movie catalog, search and details' },
     { name: 'Reviews', description: 'Reviews and ratings' },
     { name: 'Users', description: 'User management (admin only)' },
@@ -87,7 +97,7 @@ const definition = {
       bearerAuth: { type: 'http', scheme: 'bearer', bearerFormat: 'JWT' },
     },
     parameters: {
-      Page: { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, default: 1 } },
+      Page: { name: 'page', in: 'query', schema: { type: 'integer', minimum: 1, maximum: MAX_PAGE, default: 1 } },
       Limit: { name: 'limit', in: 'query', schema: { type: 'integer', minimum: 1, maximum: 100, default: 20 } },
       IdPath: {
         name: 'id',
@@ -108,7 +118,7 @@ const definition = {
       Forbidden: errorResponse('Authenticated but not allowed'),
       NotFound: errorResponse('Resource not found'),
       Conflict: errorResponse('Duplicate resource'),
-      TooManyRequests: errorResponse('Too many login/register attempts; try again later'),
+      TooManyRequests: errorResponse('Too many attempts, please try again later'),
     },
     schemas: {
       Error: {
@@ -157,7 +167,7 @@ const definition = {
         additionalProperties: false,
         properties: {
           username: { type: 'string', minLength: 3, maxLength: 30, pattern: '^[a-zA-Z0-9_]+$', example: 'alice' },
-          email: { type: 'string', format: 'email', example: 'alice@example.com' },
+          email: { type: 'string', format: 'email', maxLength: 254, example: 'alice@example.com' },
           password: {
             type: 'string',
             minLength: 8,
@@ -202,7 +212,7 @@ const definition = {
           id: { type: 'string' },
           title: { type: 'string' },
           releaseYear: { type: 'integer' },
-          genres: { type: 'array', items: { type: 'string' } },
+          genres: { type: 'array', items: { $ref: '#/components/schemas/Genre' } },
           director: { type: 'string' },
           actors: { type: 'array', items: { type: 'string' } },
           description: { type: 'string' },

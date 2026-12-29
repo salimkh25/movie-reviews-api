@@ -1,5 +1,5 @@
 import type { AuthUser } from '../../types/express';
-import { badRequest, notFound, unauthorized } from '../../utils/AppError';
+import { badRequest, unauthorized } from '../../utils/AppError';
 import { removeUserAndReviews } from '../users/users.service';
 import { User, toPublicUser, type PublicUser } from '../users/user.model';
 import { hashPassword, verifyPassword } from './password';
@@ -36,7 +36,7 @@ export async function login(input: LoginInput): Promise<AuthResult> {
 
 export async function getCurrentUser(userId: string): Promise<PublicUser> {
   const doc = await User.findById(userId);
-  if (!doc) throw notFound('User not found');
+  if (!doc) throw unauthorized('User no longer exists');
   return toPublicUser(doc);
 }
 

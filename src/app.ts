@@ -1,5 +1,6 @@
 import express from 'express';
 import helmet from 'helmet';
+import mongoose from 'mongoose';
 import morgan from 'morgan';
 import cors from 'cors';
 import swaggerUi from 'swagger-ui-express';
@@ -15,7 +16,7 @@ import { notFound } from './middlewares/notFound';
 import { errorHandler } from './middlewares/errorHandler';
 
 export interface AppOptions {
-  /** Max password-checking requests (login, register, password change, account deletion) per client per 15 minutes (default: AUTH_RATE_LIMIT). */
+  /** Max account requests (login, register, profile update, password change, account deletion) per client per 15 minutes (default: AUTH_RATE_LIMIT). */
   authRateLimit?: number;
   /** "*" or comma-separated allowed origins (default: CORS_ORIGIN). */
   corsOrigin?: string;
@@ -43,7 +44,8 @@ export function createApp(options: AppOptions = {}): express.Express {
   app.use(express.json({ limit: '100kb' }));
 
   app.get('/api/health', (_req, res) => {
-    res.json({ status: 'ok' });
+    const connected = mongoose.connection.readyState === mongoose.ConnectionStates.connected;
+    res.status(connected ? 200 : 503).json({ status: connected ? 'ok' : 'unavailable' });
   });
 
   app.get('/api-docs.json', (_req, res) => {

@@ -33,8 +33,7 @@ export async function updateUserRole(actor: AuthUser, targetId: string, role: Ro
 
 export async function deleteUser(actor: AuthUser, targetId: string): Promise<void> {
   if (actor.id === targetId) throw badRequest('Admins cannot delete themselves');
-  if (!(await User.exists({ _id: targetId }))) throw notFound('User not found');
-  await removeUserAndReviews(targetId);
+  if (!(await removeUserAndReviews(targetId))) throw notFound('User not found');
 }
 
 /**
@@ -42,18 +41,22 @@ export async function deleteUser(actor: AuthUser, targetId: string): Promise<voi
  * The account goes first: its tokens stop working at once, so it can't post new reviews while
  * the cleanup runs, and a failed cleanup never leaves a live account with its reviews wiped.
  * A review is personal, so it goes with its author; movies are shared catalog content and stay.
+ * Returns false if there was no such account (for example, another request deleted it first).
  */
-export async function removeUserAndReviews(userId: string): Promise<void> {
-  await User.deleteOne({ _id: userId });
+export async function removeUserAndReviews(userId: string): Promise<boolean> {
+  const { deletedCount } = await User.deleteOne({ _id: userId });
+  if (deletedCount === 0) return false;
   const movieIds = await Review.distinct('movie', { user: userId });
   await Review.deleteMany({ user: userId });
-  await Promise.all(movieIds.map((id) => recalculateMovieRating(String(id))));
+  // One at a time, so deleting a very active reviewer doesn't flood the database.
+  for (const id of movieIds) await recalculateMovieRating(String(id));
+  return true;
 }
 
 /**
  * Used by `npm run seed:admin`: creates the admin, or promotes an existing account with that email.
- * The password is always reset to the configured one, so an account someone registered
- * with the admin email beforehand cannot become admin with the squatter's password.
+ * The username and password are always set to the configured ones, so an account someone registered
+ * with the admin email beforehand cannot become admin with the squatter's name or password.
  */
 export async function ensureAdmin(input: {
   username: string;
@@ -71,7 +74,7 @@ export async function ensureAdmin(input: {
   }
   if (existing) {
     // New password AND new tokenVersion: whoever registered this email before can't keep using their tokens.
-    existing.set({ role: 'admin', passwordHash, tokenVersion: existing.tokenVersion + 1 });
+    existing.set({ username, role: 'admin', passwordHash, tokenVersion: existing.tokenVersion + 1 });
     await existing.save();
     return 'promoted';
   }

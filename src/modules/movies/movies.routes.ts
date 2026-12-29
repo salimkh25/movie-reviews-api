@@ -22,7 +22,7 @@ export const movieRouter = Router();
  *       - { name: year, in: query, description: 'Exact release year (cannot be combined with yearFrom/yearTo)', schema: { type: integer, minimum: 1888, maximum: 9999 } }
  *       - { name: yearFrom, in: query, description: 'Released in or after this year', schema: { type: integer, minimum: 1888, maximum: 9999 } }
  *       - { name: yearTo, in: query, description: 'Released in or before this year', schema: { type: integer, minimum: 1888, maximum: 9999 } }
- *       - { name: minRating, in: query, schema: { type: number, minimum: 0, maximum: 10 } }
+ *       - { name: minRating, in: query, description: 'Average rating at least this. Any value, even 0, leaves out movies without reviews', schema: { type: number, minimum: 0, maximum: 10 } }
  *       - { name: sort, in: query, description: 'Movies without reviews always come last when sorting by rating', schema: { $ref: '#/components/schemas/MovieSort' } }
  *       - $ref: '#/components/parameters/Page'
  *       - $ref: '#/components/parameters/Limit'

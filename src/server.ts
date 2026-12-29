@@ -1,9 +1,14 @@
 import { env } from './config/env';
 import { connectDb, disconnectDb } from './config/db';
 import { createApp } from './app';
+import { Movie } from './modules/movies/movie.model';
+import { Review } from './modules/reviews/review.model';
+import { User } from './modules/users/user.model';
 
 async function main(): Promise<void> {
   await connectDb(env.MONGODB_URI);
+  // Wait for the unique indexes: until they exist, duplicates could slip in. A failed index stops the startup.
+  await Promise.all([User.init(), Movie.init(), Review.init()]);
   const server = createApp().listen(env.PORT, () => {
     console.log(`Movie Reviews API listening on http://localhost:${env.PORT}`);
     console.log(`Swagger UI: http://localhost:${env.PORT}/api-docs`);
