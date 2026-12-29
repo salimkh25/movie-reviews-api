@@ -24,10 +24,18 @@ describe('parseEnv', () => {
     expect(parseEnv({ ...valid, JWT_EXPIRES_IN: '3600' }).JWT_EXPIRES_IN).toBe(3600);
   });
 
-  it('parses TRUST_PROXY as a hop count or boolean', () => {
+  it('parses TRUST_PROXY as false or a number of proxies', () => {
     expect(parseEnv(valid).TRUST_PROXY).toBe(false);
     expect(parseEnv({ ...valid, TRUST_PROXY: '1' }).TRUST_PROXY).toBe(1);
-    expect(parseEnv({ ...valid, TRUST_PROXY: 'true' }).TRUST_PROXY).toBe(true);
+  });
+
+  it('rejects TRUST_PROXY=true, which would let clients fake their IP and dodge the rate limit', () => {
+    expect(() => parseEnv({ ...valid, TRUST_PROXY: 'true' })).toThrow(/TRUST_PROXY/);
+  });
+
+  it('rejects a PORT above 65535', () => {
+    expect(parseEnv({ ...valid, PORT: '65535' }).PORT).toBe(65535);
+    expect(() => parseEnv({ ...valid, PORT: '65536' })).toThrow(/PORT/);
   });
 
   it.each(['1hr', 'forever', ''])('rejects JWT_EXPIRES_IN=%p at startup', (value) => {

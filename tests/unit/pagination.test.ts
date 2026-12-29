@@ -11,6 +11,10 @@ describe('pagination', () => {
     expect(() => paginationSchema.parse({ limit: '500' })).toThrow();
     expect(() => paginationSchema.parse({ page: '0' })).toThrow();
   });
+  it('rejects a page too large for MongoDB to skip to', () => {
+    expect(paginationSchema.safeParse({ page: '100000' }).success).toBe(true);
+    expect(paginationSchema.safeParse({ page: '100001' }).success).toBe(false);
+  });
   it('computes totalPages', () => {
     expect(toPaginated([1, 2, 3], 45, 2, 20)).toEqual({
       data: [1, 2, 3],

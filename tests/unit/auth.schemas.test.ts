@@ -21,3 +21,10 @@ describe('password length is measured in bytes (the bcrypt limit)', () => {
     expect(registerSchema.safeParse({ ...valid, password: 'a'.repeat(72) }).success).toBe(true);
   });
 });
+
+it('rejects an email longer than 254 characters', () => {
+  const email = (length: number) => 'a'.repeat(length - '@example.com'.length) + '@example.com';
+  const base = { username: 'alice', password: 'password123' };
+  expect(registerSchema.safeParse({ ...base, email: email(254) }).success).toBe(true);
+  expect(registerSchema.safeParse({ ...base, email: email(255) }).success).toBe(false);
+});

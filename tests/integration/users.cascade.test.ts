@@ -36,3 +36,15 @@ it('deletes the account before cleaning up reviews, so a failed cleanup never le
   spy.mockRestore();
   expect(await User.findById(target.user.id)).toBeNull();
 });
+
+it('answers 404 to the second of two simultaneous deletions of the same user', async () => {
+  const admin = await createUser({ role: 'admin' });
+  const target = await createUser();
+  const results = await Promise.allSettled([
+    deleteUser(admin.actor, target.user.id),
+    deleteUser(admin.actor, target.user.id),
+  ]);
+  const failed = results.filter((r) => r.status === 'rejected');
+  expect(failed).toHaveLength(1);
+  expect(failed[0].reason).toMatchObject({ status: 404 });
+});

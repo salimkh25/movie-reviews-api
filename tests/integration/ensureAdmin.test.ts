@@ -20,6 +20,7 @@ describe('ensureAdmin (seed:admin)', () => {
     await expect(login({ email: admin.email, password: 'attacker-pass' })).rejects.toMatchObject({ status: 401 });
     const { user } = await login({ email: admin.email, password: admin.password });
     expect(user.role).toBe('admin');
+    expect(user.username).toBe('admin'); // not the squatter's choice
   });
 
   it('is safe to run twice', async () => {

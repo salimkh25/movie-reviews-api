@@ -85,3 +85,7 @@ it('rejects combining an exact year with a year range instead of silently ignori
   expect(movieQuerySchema.safeParse({ year: '2000', yearFrom: '2010' }).success).toBe(false);
   expect(movieQuerySchema.safeParse({ year: '2000', yearTo: '2010' }).success).toBe(false);
 });
+
+it('rejects listing the same actor twice', () => {
+  expect(createMovieSchema.safeParse({ ...valid, actors: ['Keanu Reeves', 'Keanu Reeves '] }).success).toBe(false);
+});

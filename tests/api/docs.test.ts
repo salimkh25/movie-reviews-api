@@ -38,7 +38,7 @@ describe('Swagger documentation', () => {
     for (const [path, ops] of Object.entries<any>(body.paths)) {
       for (const [method, op] of Object.entries<any>(ops)) {
         const isWrite = method !== 'get';
-        const isAdminOrMe = path.startsWith('/api/users') || path === '/api/auth/me';
+        const isAdminOrMe = path.startsWith('/api/users') || path.startsWith('/api/auth/me');
         if ((isWrite && !PUBLIC_WRITES.includes(path)) || isAdminOrMe) {
           if (!op.security?.some((s: Record<string, unknown>) => 'bearerAuth' in s))
             missing.push(`${method.toUpperCase()} ${path}`);
@@ -108,5 +108,15 @@ describe('Swagger documentation', () => {
     }
     expect(body.paths['/api/auth/me/password'].patch.responses['429']).toBeDefined();
     expect(body.paths['/api/auth/me'].delete.responses['429']).toBeDefined();
+  });
+
+  it('documents the page and email limits, the Genre enum on movies and the failing health check', async () => {
+    const { body } = await request(app).get('/api-docs.json');
+    const { parameters, schemas } = body.components;
+    expect(parameters.Page.schema.maximum).toBe(100_000);
+    expect(schemas.RegisterInput.properties.email.maxLength).toBe(254);
+    expect(schemas.Movie.properties.genres.items).toEqual({ $ref: '#/components/schemas/Genre' });
+    expect(body.paths['/api/health'].get.responses['503']).toBeDefined();
+    expect(body.paths['/api/auth/me'].patch.responses['429']).toBeDefined();
   });
 });

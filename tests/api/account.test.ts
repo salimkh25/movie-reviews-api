@@ -208,3 +208,31 @@ describe('own profile', () => {
     expect(res.body.error.code).toBe('VALIDATION_ERROR');
   });
 });
+
+describe('passwords longer than 72 bytes', () => {
+  const password = 'א'.repeat(36); // exactly 72 bytes
+  const wrong = password + 'WRONG'; // under 72 characters, over 72 bytes
+
+  it('never accepts the right password with extra text after it', async () => {
+    const { token, user } = await createUser({ password });
+    const login = await request(app).post('/api/auth/login').send({ email: user.email, password: wrong });
+    expect(login.status).toBe(401);
+    const change = await request(app)
+      .patch('/api/auth/me/password')
+      .set(authHeader(token))
+      .send({ currentPassword: wrong, newPassword: 'brand-new-pass' });
+    expect(change.status).toBe(401);
+    const remove = await request(app).delete('/api/auth/me').set(authHeader(token)).send({ password: wrong });
+    expect(remove.status).toBe(401);
+    expect((await request(app).post('/api/auth/login').send({ email: user.email, password })).status).toBe(200);
+  });
+});
+
+it('rate-limits profile updates, so the 409 reply cannot be used to test many emails', async () => {
+  const limited = createApp({ authRateLimit: 1 });
+  const { token } = await createUser();
+  const attempt = (username: string) =>
+    request(limited).patch('/api/auth/me').set(authHeader(token)).send({ username });
+  expect((await attempt('first_name')).status).toBe(200);
+  expect((await attempt('second_name')).status).toBe(429);
+});

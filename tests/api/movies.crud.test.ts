@@ -165,3 +165,9 @@ describe('movie permissions over HTTP (full matrix)', () => {
     expect(res.status).toBe(409);
   });
 });
+
+it('returns 400, not 500, for an absurdly large page', async () => {
+  const res = await request(app).get('/api/movies?page=100000000000000000000');
+  expect(res.status).toBe(400);
+  expect(res.body.error.code).toBe('VALIDATION_ERROR');
+});

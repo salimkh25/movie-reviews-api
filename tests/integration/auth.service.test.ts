@@ -1,4 +1,4 @@
-import { login, register } from '../../src/modules/auth/auth.service';
+import { getCurrentUser, login, register } from '../../src/modules/auth/auth.service';
 import { verifyToken } from '../../src/modules/auth/jwt';
 import { useTestDb } from '../helpers/db';
 
@@ -34,4 +34,8 @@ it('runs a password comparison even for an unknown email, so timing does not rev
   await expect(login({ email: 'nobody@example.com', password: 'password123' })).rejects.toMatchObject({ status: 401 });
   expect(spy).toHaveBeenCalledTimes(1);
   spy.mockRestore();
+});
+
+it('answers 401 when the account vanished after the token check', async () => {
+  await expect(getCurrentUser('64b7f0c2a1b2c3d4e5f60718')).rejects.toMatchObject({ status: 401 });
 });
